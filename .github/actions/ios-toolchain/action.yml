@@ -1,0 +1,50 @@
+name: iOS toolchain
+description: Restores the Gradle downloads and the Skia libraries for one iOS SDK, or builds Skia
+inputs:
+  sdk:
+    description: iphonesimulator or iphoneos
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+      with:
+        path: |
+          ~/.konan
+          ~/.gradle/caches/modules-2
+          ~/.gradle/wrapper
+        key: gradle-ios-${{ inputs.sdk }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', 'ios/*.gradle.kts', 'ios/gradle.properties') }}
+    - id: key
+      shell: bash
+      run: |
+        {
+          echo "key=skia-ios-${{ inputs.sdk }}-xcode27.2-${{ hashFiles('tools/build_skia.sh', 'tools/build_skia_ios.sh', 'tools/skia-args-ios.gn', 'tools/skia-patches/**', 'tools/skia_sync.py', 'tools/build_gn.sh') }}"
+          echo 'paths<<END'
+          echo 'third_party/skia/include'
+          echo 'third_party/skia/src'
+          echo 'third_party/skia/modules'
+          echo 'third_party/skia/third_party/externals/expat/expat/lib'
+          echo 'third_party/skia/third_party/externals/icu/source/common'
+          echo 'third_party/skia/out/ios-${{ inputs.sdk }}/*.a'
+          echo 'END'
+        } >> "$GITHUB_OUTPUT"
+        echo "AM_SKIA_LIBS=$GITHUB_WORKSPACE/third_party/skia/out/ios-${{ inputs.sdk }}" >> "$GITHUB_ENV"
+    - id: restore
+      uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+      with:
+        path: ${{ steps.key.outputs.paths }}
+        key: ${{ steps.key.outputs.key }}
+    - if: steps.restore.outputs.cache-hit != 'true'
+      shell: bash
+      run: tools/build_skia_ios.sh ${{ inputs.sdk }}
+    - if: steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+      with:
+        path: ${{ steps.key.outputs.paths }}
+        key: ${{ steps.key.outputs.key }}
+    - if: steps.restore.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        find "$AM_SKIA_LIBS" -mindepth 1 -maxdepth 1 ! -name '*.a' -exec rm -rf {} +
+        rm -rf third_party/skia/.git third_party/gn-src
+        df -h /

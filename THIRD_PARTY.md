@@ -1,0 +1,50 @@
+# Fremde Bestandteile
+
+GeoMotion ist ein veränderter Fork von [AbsentMotion](https://github.com/Comett1225/AbsentMotion) 6.1.1, Commit `fc2979a24146d6b07f7b7c732e9f03b813ad5c77`, Copyright 2026 The AbsentMotion authors, Apache License 2.0 (`LICENSE`, `NOTICE`).
+
+Die vollständigen Lizenztexte stehen in `THIRD_PARTY_NOTICES.md` (von Upstream, Einträge entfernter Bestandteile gestrichen). Diese Datei ist die Übersicht und wird bei jeder Ergänzung gepflegt.
+
+## Bibliotheken in der iOS-App
+
+| Bestandteil | Lizenz |
+|---|---|
+| Skia, skcms, Wuffs | BSD-3-Clause; Wuffs Apache-2.0 oder MIT |
+| FreeType, HarfBuzz, ICU, Expat, libpng, libjpeg-turbo, libwebp, zlib | jeweils permissiv, Einzelheiten in `THIRD_PARTY_NOTICES.md` |
+| ncnn, RNNoise | BSD-3-Clause |
+| whisper.cpp/ggml, QuickJS, RIFE-Warp-Schicht | MIT |
+| LAME | **LGPL-2.0-or-later** |
+| FFamp | Apache-2.0; auf FFmpeg beruhende Dateien **LGPL-2.1-or-later** (`third_party/FFamp/LGPL_FILES.md`) |
+| Kotlin-Bibliotheken | Apache-2.0 |
+
+## KI-Modelle
+
+| Modell | Zweck | Lizenz | In der IPA |
+|---|---|---|---|
+| Eigene Modelle für Freistellen und Punktverfolgung, Beat This!, YuNet, NanoTrack | Freistellen, Beats, Gesichter, Verfolgung | Apache-2.0 / MIT | ja |
+| Whisper | Untertitel | MIT | nein |
+| RIFE 4.25-lite, 4.25, 4.26-large | Zwischenbilder | MIT | nein |
+| Real-ESRGAN | Vergrößern | BSD-3-Clause | nein |
+| MI-GAN, LaMa | Hintergrund auffüllen | MIT / Apache-2.0 | nein |
+| MobileSAM | In Ebenen aufteilen | Apache-2.0 | nein |
+| Depth Anything V2 **Small** | Tiefenkarte | Apache-2.0 (größere Varianten nicht) | nein |
+| Spleeter | Gesang und Musik trennen | MIT | nein |
+| DPDFNet | Rauschen entfernen | Apache-2.0 | nein |
+
+Nachgeladene Modelle kommen von den GitHub-Releases von Upstream, werden per SHA-256 geprüft und lassen sich in den Einstellungen löschen.
+
+## Entfernt oder ersetzt (Phase 1)
+
+| Bestandteil | Was geschah |
+|---|---|
+| Video Downloader samt CPython, CA-Liste und yt-dlp; DaFont-Suche | entfernt |
+| Effektpakete „Toji Motion“ und „Ultra Motion“ samt Logos | entfernt; werden auch nicht mehr aus dem Online-Verzeichnis angeboten |
+| Paket „AE“/„Gold Motion“ | heißt „Basics“, eigenes Bild |
+| Texturen `bumpmap2-alight-canvas-*` | ersetzt durch selbst berechnete `bumpmap2-weave-a.png`, `-b.png` |
+| `tools/alight_fx/overrides.json` | entfernt |
+| Effektnamen „Omino …“, Texte mit „Alight Motion“ | neutral benannt; interne Kennungen bleiben für alte Projekte |
+
+LGPL: Für den eigenen Gebrauch unproblematisch. Wird die IPA an andere weitergegeben, müssen Quelltext der LGPL-Teile und eine Möglichkeit zum Neu-Linken angeboten werden; ein öffentliches Repo erfüllt das am einfachsten.
+
+## Ergänzungen von GeoMotion
+
+Icon (`ios/icon.py`), Webtexturen und Paketbilder sind selbst erzeugt. Keine neuen Bibliotheken, Modelle oder Datensätze.

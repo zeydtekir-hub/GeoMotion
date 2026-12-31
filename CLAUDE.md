@@ -1,0 +1,73 @@
+# GeoMotion
+
+Fork von AbsentMotion 6.1.1 (Commit `fc2979a24`, Apache-2.0): Motion-Graphics- und Video-Editor für iPhone und iPad (iOS 17+), Auslieferung als unsignierte IPA. Mit dem Nutzer Deutsch sprechen. Auftrag und Stand je Funktion: `docs/AUDIT.md`.
+
+## Arbeitsweise
+
+- Phasen 0–8 nacheinander (Liste in `docs/AUDIT.md`). Nach jeder Phase: Tests ausführen, IPA bauen, committen, kurz berichten und **auf das OK des Nutzers warten**.
+- Aktueller Stand: Phase 0 vom Nutzer auf dem iPhone bestätigt. Phase 1 programmiert; offen sind IPA-Build und Test auf dem iPhone. Phase 2 erst nach seinem OK.
+- Nichts neu bauen, was schon gut funktioniert.
+- Der Nutzer hat keinen Mac und kein Xcode: nie Anweisungen dafür geben. Build-Fehler selbst im Log lesen und beheben.
+- Eine einzige App und IPA mit allen Funktionen, keine Varianten. Bundle-ID nie ändern.
+
+## Architektur
+
+| Teil | Ort | Aufgabe |
+|---|---|---|
+| Oberfläche | `ios/App/AbsentMotion` | SwiftUI/UIKit: `Editor`, `Panels`, `Effects`, `Export`, `Home` |
+| Logik | `shared/kotlin/app/absentmotion` | Projektmodell, Keyframes, Aktionen, Export, KI-Abläufe; Kotlin/Native → `AmApp.framework` |
+| iOS-Anbindung | `ios/src`, `ios/logic/*.txt`, `ios/shared_logic.py` | Ersatz für Java-/Android-APIs; bestimmt, welche Logik aus Dateien mit Compose-Oberfläche übernommen wird |
+| Engine | `shared/cpp`, `macos/native`, `ios/native` | C++20 auf Skia (Ganesh/Metal), ncnn, whisper.cpp → `AmEngine.framework` |
+| Effekte | `shared/assets/effects/*.json` | Regler und SkSL-Shader je Effekt; aufwendige Effekte zusätzlich als Durchgang in `shared/cpp` |
+| Texte | `shared/res/values*/strings.xml` | Lokalisierung |
+
+- Vorschau und Export nutzen **dieselbe Engine**. Nie einen zweiten Renderer einführen.
+- Projekt = Szenen-XML in unveränderlichen `XmlNode`s. Unbekannte Knoten und Attribute überleben Laden und Speichern. Undo speichert Szenen-Stände (`editor/EditorState.kt`).
+- `android`, `pc`, `linux`, `macos`, `windows` bleiben wegen der Tests und gemeinsamer Quellen im Repo; ausgeliefert wird nur iOS.
+
+- Name, Bundle-ID und Version stehen nur in `ios/App/Brand.xcconfig`; in Texten setzt `Strings.kt` bzw. `ios/brand_help.py` den Namen ein, im Code `BuildConfig.APP_NAME`. Icon: `python3 ios/icon.py`. Versionshinweise: `ios/whats-new/<Version>.md`.
+- Vererbung vom Elternteil: Attribute `inherit` und `inheritOpacityFrom`. Kotlin (`editor/ParentInheritance.kt`, `StructureActions.kt`) und C++ (`inheritance.cpp`, `styles.cpp`, `motion.cpp`) rechnen doppelt und müssen gleich bleiben.
+- Eine Kurve steht am **späteren** Keyframe. Kurven: `model/CurveText.kt`, `model/CurveSpeed.kt`, `editor/CurveClipboard.kt`, `editor/KeyChoice.kt`.
+
+## Befehle
+
+```sh
+git submodule update --init                          # FFamp, ncnn, whisper.cpp
+python3 tools/test_ipa_check.py                      # Tests der IPA-Prüfung
+python3 tools/ipa_check.py <datei.ipa>               # IPA prüfen
+```
+
+Nur auf einem Mac mit Xcode 27.2, JDK 21, Ninja und CMake:
+
+```sh
+tools/build_skia_ios.sh iphonesimulator              # oder iphoneos
+AM_SKIA_LIBS=$PWD/third_party/skia/out/ios-iphonesimulator ios/build.sh iphonesimulator Debug
+AM_UNSIGNED=1 AM_SKIA_LIBS=$PWD/third_party/skia/out/ios-iphoneos ios/build.sh iphoneos Release
+xcodebuild test -project ios/App/AbsentMotion.xcodeproj -scheme AbsentMotion -configuration Debug \
+  -only-testing:AbsentMotionTests -destination "id=<Simulator>" -derivedDataPath ios/build/DerivedData \
+  AM_NATIVE_OUT=$PWD/ios/build/native
+```
+
+Gebaut wird nur mit `.github/workflows/build-ipa.yml` im öffentlichen Repo (dort sind Standard-Runner kostenlos): von Hand oder bei Push auf `main`. Ergebnis ist genau eine Datei, `GeoMotion.ipa` im Release `ipa`; jeder Build ersetzt sie. Im privaten Repo keine Mac-Builds starten: sie kosten Guthaben, und der Nutzer will kein Geld ausgeben.
+
+JVM-Tests der Logik (`android/src/test`, `pc/src/test`): siehe `docs/BUILD.md`.
+
+## Regeln
+
+- Kleine, verständliche Dateien. Keine Platzhalter, keine Fake-Knöpfe, keine auskommentierten Reste. Der Quelltext von Upstream enthält keine Kommentare; so bleibt es.
+- Jeder neue Effekt: Regler mit sinnvollen Grenzen, Vorschaubild, Lokalisierung (Deutsch, Englisch), Bildvergleichstest.
+- Unit-Tests für Bezier-Kurven, Parenting-Matrizen, Morph, Speichern/Laden, Undo.
+- Dateiformate nur mit Migration ändern; alte Projekte müssen sich öffnen lassen.
+- Rendering, Analyse und KI nie auf dem Main Thread. Lange Aufgaben zeigen Fortschritt und sind abbrechbar. Frames streamen, nie ein ganzes Video in den RAM.
+- iOS 17 ist Minimum; neuere APIs nur mit `#available` und Fallback. Nur Funktionen, die mit kostenloser Apple-ID laufen: keine besonderen Entitlements.
+- Offline, ohne Konto, Werbung, Tracking, Wasserzeichen.
+- Von Swift erwartete Kotlin-Funktionen: `@Throws(Exception::class) suspend fun x() = fromSwift { … }`.
+- Nie behaupten, etwas funktioniere, wenn es nicht getestet ist. Klar sagen, was nur der Nutzer auf dem iPhone testen kann, mit kurzer Checkliste.
+- Ist etwas auf iOS nicht möglich oder zu langsam: sagen und Alternative vorschlagen.
+
+## Recht
+
+- Kein Code, keine Icons, Vorschaubilder, Presets oder Markennamen aus Alight Motion, Twixtor oder anderen geschlossenen Apps. Nichts dekompilieren.
+- `LICENSE`, `NOTICE` und `THIRD_PARTY_NOTICES.md` behalten; der Hinweis aus `NOTICE` muss in der App sichtbar bleiben. Änderungen kennzeichnen.
+- Jede neue Bibliothek, jedes Modell und jeder Datensatz kommt mit Lizenz in `THIRD_PARTY.md`. Unklare Lizenz = nicht verwenden.
+- Keine Zertifikate, Passwörter oder API-Keys im Repo. Nutzer-Keys nur im iOS-Schlüsselbund.
