@@ -24,7 +24,7 @@ class MorphActionsTest {
     private val frame = WorldFrame(WorldProjection.Robinson, 2560, 1440)
     private fun country(code: String) = atlas.countries.first { it.code == code }
     private val made = Scene.create("Morph", 2560, 1440, 60, 0)
-        .withWorld(atlas, frame, WorldLook.Violet, listOf(country("AT").index), 0, 5, WorldNames("Ocean", "World") { it.name("de") })!!
+        .withWorld(atlas, frame, WorldLook.Violet, listOf(country("AT")), 0, 5, WorldNames("Ocean", "World") { it.name("de") })!!
     private val scene = made.first
     private val id = made.second
     private fun target(travels: Boolean) = atlas.morphTarget(country("AT"), country("TR"), frame, travels)!!
@@ -75,11 +75,11 @@ class MorphActionsTest {
 
     @Test fun twoPickedCountriesBecomeOneChangingLayer() {
         val names = WorldNames("Ocean", "World") { it.name("de") }
-        val (scene, id) = Scene.create("Morph", 2560, 1440, 60, 0).withWorldMorph(atlas, frame, WorldLook.Violet, country("AT").index, country("TR").index, 0, 2, names)!!
+        val (scene, id) = Scene.create("Morph", 2560, 1440, 60, 0).withWorldMorph(atlas, frame, WorldLook.Violet, listOf(country("AT"), country("TR")), 0, 2, names)!!
         val layer = scene.layer(id)!!
         assertEquals(listOf("Ocean", "World", "Österreich → Türkei"), scene.layers.map { it.label })
         assertEquals(listOf(23, 95), layer.shapeKeys.map { scene.frameAt(layer.timeOf(it.t)) })
-        assertNull(Scene.create("Morph", 2560, 1440, 60, 0).withWorldMorph(atlas, frame, WorldLook.Violet, 0, 9999, 0, 2, names))
+        assertNull(Scene.create("Morph", 2560, 1440, 60, 0).withWorldMorph(atlas, frame, WorldLook.Violet, listOf(country("AT")), 0, 2, names))
     }
 
     @Test fun undoBringsTheStillShapeBack() {

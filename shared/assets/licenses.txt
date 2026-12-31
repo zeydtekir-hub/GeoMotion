@@ -4680,6 +4680,12 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+HISTORICAL BASEMAPS
+===================
+
+The maps of earlier years were made with historical-basemaps by André Ourednik and contributors (github.com/aourednik/historical-basemaps, commit 2bc211e), licensed under the GNU General Public License version 3. The text of that license is part of this file. Changes: areas of the same name joined, outlines simplified, names translated, missing names for Switzerland and Taiwan added. The converted data and the scripts that made it are in the public source of this app.
+
+
 NATURAL EARTH
 =============
 

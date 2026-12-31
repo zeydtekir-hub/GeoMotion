@@ -51,7 +51,7 @@ internal class Outline(val rings: List<FloatArray>) {
     }
 }
 
-internal fun Scene.withWorld(atlas: WorldAtlas, frame: WorldFrame, look: WorldLook, picked: List<Int>, at: Int, seconds: Int, names: WorldNames): Pair<Scene, Long>? {
+internal fun Scene.withWorld(atlas: WorldAtlas, frame: WorldFrame, look: WorldLook, picked: List<WorldCountry>, at: Int, seconds: Int, names: WorldNames): Pair<Scene, Long>? {
     val world = Outline(atlas.countries.flatMap { atlas.outline(it, frame, WORLD_DETAIL) }.ifEmpty { return null })
     val line = maxOf(minOf(frame.width, frame.height) / 1440f * 1.6f, 0.5f)
     fun shape(scene: Scene, label: String, x: Float, y: Float, colour: Int, attrs: Map<String, String>, children: List<XmlNode>) = Layer(XmlNode(
@@ -59,16 +59,15 @@ internal fun Scene.withWorld(atlas: WorldAtlas, frame: WorldFrame, look: WorldLo
         linkedMapOf("id" to "${scene.freeLayerId()}", "label" to label, "startTime" to "${frameStart(at)}", "endTime" to "${endTimeFor(at, seconds * 1000)}", "fillType" to "color") + attrs,
         listOf(XmlNode("transform", children = listOf(XmlNode("location", mapOf("value" to formatFloats(floatArrayOf(x, y, 0f)))))), XmlNode("fillColor", mapOf("value" to formatColor(colour)))) + children,
     ))
-    fun land(outline: Outline, stroke: Int, width: Float) = listOf(
-        XmlNode("path", linkedMapOf("d" to outline.svg(), "fillRule" to "evenodd")),
+    fun land(outline: Outline, stroke: Int, width: Float, overlapping: Boolean = false) = listOf(
+        XmlNode("path", linkedMapOf("d" to outline.svg(), "fillRule" to if (overlapping) "nonzero" else "evenodd")),
         XmlNode("path-stroke", linkedMapOf("cap" to "round", "join" to "round"), listOf(XmlNode("color", mapOf("value" to formatColor(stroke))), XmlNode("size", mapOf("value" to formatFloats(floatArrayOf(width)))))),
     )
     val ocean = shape(this, names.ocean, width / 2f, height / 2f, look.ocean, mapOf("s" to ".rect"), emptyList()).withProp("size", "vec2", width / 2f, height / 2f)
     var next = add(ocean)
-    val base = shape(next, names.world, world.x, world.y, look.land, emptyMap(), land(world, look.border, line))
+    val base = shape(next, names.world, world.x, world.y, look.land, emptyMap(), land(world, look.border, line, atlas.overlapping))
     next = next.add(base)
-    for (index in picked) {
-        val country = atlas.countries.getOrNull(index) ?: continue
+    for (country in picked) {
         val outline = Outline(atlas.outline(country, frame, COUNTRY_DETAIL).ifEmpty { null } ?: continue)
         next = next.add(shape(next, names.country(country), outline.x - world.x, outline.y - world.y, look.picked, mapOf("parent" to "${base.id}"), land(outline, look.border, line)))
     }
@@ -85,4 +84,8 @@ fun EditorState.addWorld(made: Pair<Scene, Long>, before: Scene, at: Int): Boole
     return true
 }
 
-fun worldNames(language: String) = WorldNames(AppText.get(R.string.world_ocean), AppText.get(R.string.world_title)) { it.name(language) }
+fun yearName(year: Int): String = if (year < 0) AppText.get(R.string.world_bc, (-year).toString()) else "$year"
+
+fun WorldCountry.label(language: String) = if (year == 0) name(language) else "${name(language)} ${yearName(year)}"
+
+fun worldNames(language: String) = WorldNames(AppText.get(R.string.world_ocean), AppText.get(R.string.world_title)) { it.label(language) }

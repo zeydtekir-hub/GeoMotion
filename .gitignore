@@ -16,6 +16,7 @@ hs_err_pid*.log
 *.app/
 *.bin
 !shared/assets/geo/countries.bin
+!shared/assets/geo/history/*.bin
 *.gguf
 /testdata/test4k_hevc.mp4
 *.jks

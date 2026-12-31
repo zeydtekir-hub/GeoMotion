@@ -3956,6 +3956,12 @@
     <string name="world_make">Create project</string>
     <string name="world_add">Add world map</string>
     <string name="world_failed">The world map could not be created.</string>
+    <string name="world_today">Today</string>
+    <string name="world_bc">%1$s BC</string>
+    <string name="world_years">Year</string>
+    <string name="world_source_history">Data: historical-basemaps by André Ourednik and contributors (GPL-3.0), works offline. Historical borders are approximate and partly disputed.</string>
+    <string name="world_hint_history">Tap an empire, choose another year and tap again. Two or more picks can change into each other.</string>
+    <string name="world_morph_many">Change through %1$d stations</string>
     <string name="world_tiles">Satellite map instead</string>
     <string name="map_sharp_qhd">QHD (1440p)</string>
     <string name="world_morph">Change %1$s into %2$s</string>

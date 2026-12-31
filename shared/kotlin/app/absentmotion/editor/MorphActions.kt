@@ -23,17 +23,20 @@ fun Scene.withMorph(id: Long, target: List<FloatArray>, firstFrame: Int, lastFra
     return update(id) { it.copy(node = morphed.node) }
 }
 
-internal fun Scene.withWorldMorph(atlas: WorldAtlas, frame: WorldFrame, look: WorldLook, from: Int, to: Int, at: Int, seconds: Int, names: WorldNames): Pair<Scene, Long>? {
-    val start = atlas.countries.getOrNull(from) ?: return null
-    val end = atlas.countries.getOrNull(to) ?: return null
-    val target = atlas.morphTarget(start, end, frame, travels = true) ?: return null
-    val label = "${names.country(start)} → ${names.country(end)}"
-    val (world, id) = withWorld(atlas, frame, look, listOf(from), at, seconds, names) ?: return null
-    val layer = world.layer(id)?.takeIf { it.label == names.country(start) } ?: return null
+internal fun Scene.withWorldMorph(atlas: WorldAtlas, frame: WorldFrame, look: WorldLook, stations: List<WorldCountry>, at: Int, seconds: Int, names: WorldNames): Pair<Scene, Long>? {
+    val start = stations.firstOrNull() ?: return null
+    val targets = stations.drop(1).map { atlas.morphTarget(start, it, frame, travels = true) ?: return null }.ifEmpty { return null }
+    val named = names.country(start)
+    val (world, id) = withWorld(atlas, frame, look, listOf(start), at, maxOf(seconds, SECONDS_PER_MORPH * targets.size), names) ?: return null
+    val layer = world.layer(id)?.takeIf { it.label == named } ?: return null
     val first = frameAt(layer.startTime)
     val length = frameAt(layer.endTime) - first
-    val morphed = world.withMorph(id, target, first + length / 5, first + length * 4 / 5, MORPH_EASING) ?: return null
-    return morphed.update(id) { it.withLabel(label) } to id
+    val parts = 4 * targets.size + 1
+    val morphed = targets.foldIndexed(world) { i, scene, target ->
+        scene.withMorph(id, target, first + length * (4 * i + 1) / parts, first + length * (4 * i + 4) / parts, MORPH_EASING) ?: return null
+    }
+    return morphed.update(id) { it.withLabel(stations.joinToString(" → ", transform = names.country)) } to id
 }
 
+private const val SECONDS_PER_MORPH = 2
 internal const val MORPH_EASING = "cubicBezier 0.42 0.0 0.58 1.0"

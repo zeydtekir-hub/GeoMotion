@@ -6,6 +6,7 @@ final class WorldDoor {
     static let shared = WorldDoor()
     var asked = false
     var closing = 0
+    var year: Int32 = 0
 }
 
 struct WorldSize: Hashable {
@@ -73,16 +74,43 @@ struct WorldChips<Item: Hashable>: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                ForEach(items, id: \.self) { item in
-                    let on = item == active
-                    Press(name(item), scale: 0.96, action: { pick(item) }) {
-                        label(name(item), 13, on ? Am.OnAccent : Am.OnDark, on ? .bold : .regular).lineLimit(1).padding(.horizontal, 12).frame(height: 34).background(on ? Am.Accent : Am.Field, in: Capsule())
-                    }
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                }
+                ForEach(items, id: \.self) { item in WorldChip(name: name(item), on: item == active) { pick(item) } }
             }
         }
         .frame(height: 34)
+    }
+}
+
+struct WorldChip: View {
+    let name: String
+    let on: Bool
+    let pick: () -> Void
+
+    var body: some View {
+        Press(name, scale: 0.96, action: pick) {
+            label(name, 13, on ? Am.OnAccent : Am.OnDark, on ? .bold : .regular).lineLimit(1).padding(.horizontal, 12).frame(height: 34).background(on ? Am.Accent : Am.Field, in: Capsule())
+        }
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+struct WorldYears: View {
+    let years: [Int32]
+    let active: Int32
+    let pick: (Int32) -> Void
+
+    var body: some View {
+        ScrollViewReader { reader in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(years, id: \.self) { year in WorldChip(name: WorldHost.shared.yearName(year: year), on: year == active) { pick(year) }.id(year) }
+                }
+            }
+            .onAppear { reader.scrollTo(active, anchor: .center) }
+            .onChange(of: years) { reader.scrollTo(active, anchor: .center) }
+            .onChange(of: active) { withAnimation { reader.scrollTo(active, anchor: .center) } }
+        }
+        .frame(height: 34).accessibilityElement(children: .contain).accessibilityLabel(tr(R.world_years))
     }
 }
 
@@ -98,14 +126,19 @@ struct WorldChooser<Extra: View, Below: View>: View {
     @ViewBuilder let below: () -> Below
     @AppStorage("world.projection") private var projection = 0
     @AppStorage("world.look") private var look = 0
-    @State private var atlas: WorldAtlas?
+    @State private var year = WorldDoor.shared.year
+    @State private var years: [Int32] = [0]
     @State private var shapes: WorldShapes?
-    @State private var picked: [Int] = []
+    @State private var picked: [WorldCountry] = []
+    @State private var traces: [WorldKey: CGPath] = [:]
     @State private var part = WorldPart.whole
     @State private var search = ""
     @State private var morph = false
     @State private var busy = false
     @State private var failed = false
+
+    private var wanted: WorldWanted { WorldWanted(projection: projection, year: year) }
+    private var ready: Bool { shapes?.wanted == wanted }
 
     var body: some View {
         ZStack {
@@ -122,20 +155,21 @@ struct WorldChooser<Extra: View, Below: View>: View {
                     map.aspectRatio(ratio, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)).frame(maxWidth: .infinity, maxHeight: .infinity)
                     if !found.isEmpty { results }
                 }
-                if picked.isEmpty { label(tr(R.world_hint), 13, Am.OnDarkDim).multilineTextAlignment(.center).lineLimit(3).frame(minHeight: 34) } else { chosen }
-                if picked.count == 2 { change }
-                WorldChips(items: Array(Self.projections.indices), active: projection, name: { tr(Self.projections[$0]) }) { projection = $0 }
-                WorldChips(items: Array(Self.looks.indices), active: look, name: { tr(Self.looks[$0]) }) { look = $0 }
+                if years.count > 1 { WorldYears(years: years, active: year) { year = $0 }.disabled(busy) }
+                if picked.isEmpty { label(tr(year == 0 ? R.world_hint : R.world_hint_history), 13, Am.OnDarkDim).multilineTextAlignment(.center).lineLimit(3).frame(minHeight: 34) } else { chosen }
+                if picked.count > 1 { change }
+                styles.disabled(busy)
                 extra()
                 if failed { label(tr(R.world_failed), 13, Am.Accent).multilineTextAlignment(.center) }
-                AccentPill(action, enabled: shapes != nil && !busy, wide: true, action: run)
+                AccentPill(action, enabled: ready && !busy, wide: true, action: run)
                 below().disabled(busy)
-                label(tr(R.world_source), 11, Am.OnDarkDim).lineLimit(3).minimumScaleFactor(0.8).multilineTextAlignment(.center)
+                label(tr(year == 0 ? R.world_source : R.world_source_history), 11, Am.OnDarkDim).lineLimit(3).minimumScaleFactor(0.8).multilineTextAlignment(.center)
             }
             .padding(.horizontal, 12).padding(.bottom, 8)
         }
         .modifier(SwipeBack(back: { if !busy { close() } }))
-        .task(id: projection) { await load() }
+        .task { await loadYears() }
+        .task(id: wanted) { await load() }
     }
 
     private var header: some View {
@@ -148,18 +182,36 @@ struct WorldChooser<Extra: View, Below: View>: View {
 
     @ViewBuilder private var map: some View {
         if let shapes {
-            WorldCanvas(shapes: shapes, colours: WorldColours(look: look), picked: picked, part: $part) { toggle($0) }.allowsHitTesting(!busy).accessibilityLabel(tr(R.world_title))
+            WorldCanvas(shapes: shapes, colours: WorldColours(look: look), picked: shown(shapes), traces: earlier(shapes), part: $part) { toggle(shapes.atlas.countries[$0]) }
+                .allowsHitTesting(ready && !busy).accessibilityLabel(tr(R.world_title))
+                .overlay { if !ready { ProgressView().tint(Am.Accent) } }
         } else {
             Am.Field.overlay { ProgressView().tint(Am.Accent) }
         }
     }
 
+    private var styles: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(Self.projections.indices, id: \.self) { index in WorldChip(name: tr(Self.projections[index]), on: index == projection) { projection = index } }
+                Am.OnDarkDim.opacity(0.4).frame(width: 1, height: 20).padding(.horizontal, 4)
+                ForEach(Self.looks.indices, id: \.self) { index in WorldChip(name: tr(Self.looks[index]), on: index == look) { look = index } }
+            }
+        }
+        .frame(height: 34)
+    }
+
+    private func shown(_ shapes: WorldShapes) -> [Int] { picked.filter { $0.year == shapes.wanted.year }.map { Int($0.index) } }
+
+    private func earlier(_ shapes: WorldShapes) -> [CGPath] { picked.filter { $0.year != shapes.wanted.year }.compactMap { traces[$0.key] } }
+
     private var chosen: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                ForEach(picked, id: \.self) { index in
-                    Press(name(index), scale: 0.96, action: { toggle(index) }) {
-                        HStack(spacing: 6) { label(name(index), 13, Am.OnDark, .bold).lineLimit(1); Icon(ChromeIcons.shared.Close, 12, Am.OnDarkDim) }
+                ForEach(picked, id: \.key) { country in
+                    let name = WorldHost.shared.name(country: country)
+                    Press(name, enabled: !busy, scale: 0.96, action: { toggle(country) }) {
+                        HStack(spacing: 6) { label(name, 13, Am.OnDark, .bold).lineLimit(1); Icon(ChromeIcons.shared.Close, 12, Am.OnDarkDim) }
                             .padding(.horizontal, 12).frame(height: 34).overlay { Capsule().strokeBorder(Am.Accent, lineWidth: 1.5) }
                     }
                 }
@@ -169,7 +221,8 @@ struct WorldChooser<Extra: View, Below: View>: View {
     }
 
     private var change: some View {
-        let text = tr(R.world_morph, name(picked[0]), name(picked[1]))
+        let names = picked.map { WorldHost.shared.name(country: $0) }
+        let text = names.count == 2 ? tr(R.world_morph, names[0], names[1]) : tr(R.world_morph_many, names.count)
         return Press(text, enabled: !busy, scale: 0.97, action: { morph.toggle() }) {
             label(text, 13, morph ? Am.OnAccent : Am.OnDark, .bold).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center).padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, minHeight: 38).background(morph ? Am.Accent : Am.Field, in: Capsule())
@@ -179,8 +232,8 @@ struct WorldChooser<Extra: View, Below: View>: View {
 
     private var found: [WorldCountry] {
         let text = search.trimmingCharacters(in: .whitespaces)
-        guard let atlas, !text.isEmpty else { return [] }
-        let hits = atlas.countries.filter { country in country.searchable.contains { $0.localizedStandardContains(text) } }
+        guard ready, let atlas = shapes?.atlas, !text.isEmpty else { return [] }
+        let hits = atlas.countries.filter { country in country.named && country.searchable.contains { $0.localizedStandardContains(text) } }
         let first = hits.filter { country in country.searchable.contains { $0.range(of: text, options: [.caseInsensitive, .diacriticInsensitive, .anchored]) != nil } }
         return Array((first + hits.filter { hit in !first.contains { $0.index == hit.index } }).prefix(5))
     }
@@ -188,43 +241,62 @@ struct WorldChooser<Extra: View, Below: View>: View {
     private var results: some View {
         VStack(spacing: 0) {
             ForEach(found, id: \.index) { country in
-                let title = WorldHost.shared.name(country: country)
-                Press(title, scale: 1, action: { choose(Int(country.index)) }) { label(title, 14, Am.OnDark).lineLimit(1).wide(.leading).padding(.horizontal, 12).frame(height: 42) }
+                let title = WorldHost.shared.title(country: country)
+                Press(title, scale: 1, action: { choose(country) }) { label(title, 14, Am.OnDark).lineLimit(1).wide(.leading).padding(.horizontal, 12).frame(height: 42) }
             }
         }
         .background(Am.Panel, in: RoundedRectangle(cornerRadius: 10, style: .continuous)).padding(6)
     }
 
-    private func name(_ index: Int) -> String { atlas.map { WorldHost.shared.name(country: $0.countries[index]) } ?? "" }
-
-    private func toggle(_ index: Int) {
-        if picked.contains(index) { picked.removeAll { $0 == index } } else { picked.append(index) }
+    private func toggle(_ country: WorldCountry) {
+        if picked.contains(where: { $0.key == country.key }) { picked.removeAll { $0.key == country.key } } else { add(country) }
     }
 
-    private func choose(_ index: Int) {
+    private func add(_ country: WorldCountry) {
+        guard let shapes, ready, country.named, !picked.contains(where: { $0.key == country.key }) else { return }
+        traces[country.key] = shapes.fine[Int(country.index)]
+        picked.append(country)
+    }
+
+    private func choose(_ country: WorldCountry) {
         search = ""
         Focus.drop()
-        if !picked.contains(index) { picked.append(index) }
-        if let box = shapes?.place(index, ratio: ratio) { part = .around(box) }
+        add(country)
+        if let box = shapes?.place(Int(country.index), ratio: ratio) { part = .around(box) }
+    }
+
+    private func loadYears() async {
+        guard let found = try? await WorldHost.shared.years() else { return }
+        years = [0] + found.map(\.int32Value).reversed()
     }
 
     private func load() async {
+        let wanted = wanted
+        WorldDoor.shared.year = wanted.year
+        guard shapes?.wanted != wanted else { return }
+        let last = shapes, kept = picked
         do {
             let read: WorldAtlas
-            if let atlas { read = atlas } else { read = try await WorldHost.shared.atlas() }
-            let wanted = projection
-            let drawn = await Task.detached { WorldShapes(atlas: read, projection: wanted) }.value
+            if let last, last.wanted.year == wanted.year { read = last.atlas } else { read = try await WorldHost.shared.atlas(year: wanted.year) }
+            let (drawn, moved) = await Task.detached {
+                (WorldShapes(atlas: read, projection: wanted.projection), Dictionary(uniqueKeysWithValues: kept.map { ($0.key, WorldShapes.trace($0, projection: wanted.projection)) }))
+            }.value
             if Task.isCancelled { return }
-            atlas = read
+            traces = moved
             shapes = drawn
-        } catch { failed = !Task.isCancelled }
+            failed = false
+        } catch {
+            if Task.isCancelled { return }
+            failed = true
+            if let last { (projection, year) = (last.wanted.projection, last.wanted.year) }
+        }
     }
 
     private func run() {
-        guard let atlas, !busy else { return }
+        guard let atlas = shapes?.atlas, ready, !busy else { return }
         busy = true
         failed = false
-        let wish = WorldWish(projection: Int32(projection), look: Int32(look), picked: picked.map { KotlinInt(int: Int32($0)) }, left: part.left, top: part.top, part: part.size, morph: morph && picked.count == 2)
+        let wish = WorldWish(projection: Int32(projection), look: Int32(look), picked: picked, left: part.left, top: part.top, part: part.size, morph: morph && picked.count > 1)
         Task {
             let done = (try? await make(atlas, wish)) ?? false
             busy = false

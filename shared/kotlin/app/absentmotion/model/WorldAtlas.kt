@@ -70,9 +70,13 @@ private fun robinson(table: DoubleArray, lat: Double): Double {
 
 class WorldRing(val points: IntArray, val marks: ByteArray)
 
-class WorldCountry(val index: Int, val code: String, val longCode: String, private val called: List<String>, val rings: List<WorldRing>) {
-    val searchable: List<String> get() = called + listOf(code, longCode).filter { it.isNotEmpty() }
-    fun name(language: String): String = called[TONGUES.indexOf(language).takeIf { it >= 0 } ?: 1]
+class WorldCountry(val index: Int, val code: String, private val more: String, private val called: List<String>, val rings: List<WorldRing>, val year: Int = 0) {
+    private val rulers = if (year == 0) emptyList() else more.split('|').filter { it.isNotEmpty() }
+    val named get() = called[1].isNotEmpty()
+    val searchable: List<String> get() = (called + rulers + if (year == 0) listOf(code, more) else emptyList()).filter { it.isNotEmpty() }
+    fun name(language: String): String = called[tongue(language)]
+    fun ruler(language: String): String? = rulers.getOrNull(tongue(language))
+    private fun tongue(language: String) = TONGUES.indexOf(language).takeIf { it >= 0 } ?: 1
 
     private companion object { val TONGUES = listOf("de", "en", "tr", "ar") }
 }
@@ -91,7 +95,9 @@ class WorldFrame(val projection: WorldProjection, val width: Int, val height: In
     private companion object { const val MARGIN = 0.97 }
 }
 
-class WorldAtlas(val countries: List<WorldCountry>) {
+class WorldAtlas(val countries: List<WorldCountry>, val year: Int = 0) {
+    val overlapping get() = year != 0
+
     fun outline(country: WorldCountry, frame: WorldFrame, tolerance: Double): List<FloatArray> {
         if (country.code == ANTARCTICA && !frame.projection.wholeGlobe) return emptyList()
         val level = frame.level(tolerance)
@@ -135,7 +141,7 @@ class WorldAtlas(val countries: List<WorldCountry>) {
         private const val SMALLEST = 1.5f
         private const val FAR = 16
 
-        fun read(names: String, shapes: ByteArray): WorldAtlas {
+        fun read(names: String, shapes: ByteArray, year: Int = 0): WorldAtlas {
             var at = 0
             fun next(): Int {
                 var value = 0
@@ -159,8 +165,8 @@ class WorldAtlas(val countries: List<WorldCountry>) {
                         marks[i] = shapes[at++]
                     }
                     WorldRing(points, marks)
-                })
-            })
+                }, year)
+            }, year)
         }
     }
 }

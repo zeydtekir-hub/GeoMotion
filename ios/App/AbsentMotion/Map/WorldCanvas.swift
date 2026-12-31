@@ -17,6 +17,7 @@ struct WorldCanvas: UIViewRepresentable {
     let shapes: WorldShapes
     let colours: WorldColours
     let picked: [Int]
+    let traces: [CGPath]
     @Binding var part: WorldPart
     let tapped: (Int) -> Void
 
@@ -26,6 +27,7 @@ struct WorldCanvas: UIViewRepresentable {
         view.shapes = shapes
         view.colours = colours
         view.picked = picked
+        view.traces = traces
         if !view.moving { view.part = part }
         view.changed = { part = $0 }
         view.tapped = tapped
@@ -37,6 +39,7 @@ final class WorldView: UIView, UIGestureRecognizerDelegate {
     var shapes: WorldShapes?
     var colours: WorldColours?
     var picked: [Int] = []
+    var traces: [CGPath] = []
     var part = WorldPart.whole
     var changed: (WorldPart) -> Void = { _ in }
     var tapped: (Int) -> Void = { _ in }
@@ -108,14 +111,16 @@ final class WorldView: UIView, UIGestureRecognizerDelegate {
         context.setLineJoin(.round)
         context.setLineWidth(0.6 / max(fit.a, 0.001))
         context.setStrokeColor(colours.border)
-        func paint(_ path: CGPath, _ colour: CGColor) {
+        func paint(_ path: CGPath, _ colour: CGColor, _ rule: CGPathFillRule = .evenOdd) {
             context.setFillColor(colour)
             context.addPath(path)
-            context.fillPath(using: .evenOdd)
+            context.fillPath(using: rule)
             context.addPath(path)
             context.strokePath()
         }
-        paint(moving ? shapes.roughLand : shapes.land, colours.land)
+        paint(moving ? shapes.roughLand : shapes.land, colours.land, shapes.atlas.overlapping ? .winding : .evenOdd)
+        let faded = colours.picked.copy(alpha: 0.4) ?? colours.picked
+        for path in traces { paint(path, faded) }
         for index in picked where shapes.fine.indices.contains(index) { paint(moving ? shapes.coarse[index] : shapes.fine[index], colours.picked) }
     }
 }

@@ -3920,6 +3920,12 @@
     <string name="world_make">Projekt erstellen</string>
     <string name="world_add">Weltkarte einfügen</string>
     <string name="world_failed">Die Weltkarte konnte nicht erstellt werden.</string>
+    <string name="world_today">Heute</string>
+    <string name="world_bc">%1$s v. Chr.</string>
+    <string name="world_years">Jahr</string>
+    <string name="world_source_history">Daten: historical-basemaps von André Ourednik und Mitwirkenden (GPL-3.0), offline. Historische Grenzen sind ungefähr und teils umstritten.</string>
+    <string name="world_hint_history">Tippe ein Reich an, wähle ein anderes Jahr und tippe wieder. Ab zwei Auswahlen kannst du sie ineinander verwandeln.</string>
+    <string name="world_morph_many">Durch %1$d Stationen verwandeln</string>
     <string name="world_tiles">Lieber Satellitenkarte</string>
     <string name="map_sharp_qhd">QHD (1440p)</string>
     <string name="world_morph">%1$s in %2$s verwandeln</string>

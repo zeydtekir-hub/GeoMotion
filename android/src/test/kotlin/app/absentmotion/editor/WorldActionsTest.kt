@@ -64,7 +64,7 @@ class WorldActionsTest {
     }
 
     @Test fun pickedCountriesBecomeLayersThatFollowTheWorld() {
-        val picked = listOf(country("AT").index, country("TR").index)
+        val picked = listOf(country("AT"), country("TR"))
         val (scene, id) = qhd().withWorld(atlas, WorldFrame(WorldProjection.Robinson, 2560, 1440), WorldLook.Violet, picked, 0, 5, names)!!
         assertEquals(listOf("Ocean", "World", "Österreich", "Türkei"), scene.layers.map { it.label })
         val (_, world, austria, turkey) = scene.layers
@@ -90,7 +90,7 @@ class WorldActionsTest {
 
     @Test fun mercatorLeavesAntarcticaOut() {
         assertTrue(atlas.outline(country("AQ"), WorldFrame(WorldProjection.Mercator, 2560, 1440), 0.5).isEmpty())
-        val (scene) = qhd().withWorld(atlas, WorldFrame(WorldProjection.Mercator, 2560, 1440), WorldLook.Light, listOf(country("AQ").index), 0, 5, names)!!
+        val (scene) = qhd().withWorld(atlas, WorldFrame(WorldProjection.Mercator, 2560, 1440), WorldLook.Light, listOf(country("AQ")), 0, 5, names)!!
         assertEquals(2, scene.layers.size)
     }
 

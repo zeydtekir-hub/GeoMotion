@@ -191,6 +191,17 @@ def varint(value):
     return bytes(out)
 
 
+def written(rings):
+    body = bytearray(varint(len(rings)))
+    for ring in rings:
+        body += varint(len(ring))
+        px = py = 0
+        for x, y, w in ring:
+            body += varint(x - px) + varint(y - py) + struct.pack("B", w)
+            px, py = x, y
+    return body
+
+
 def main(atlas, codes):
     topology = json.load(open(os.path.join(atlas, "countries-10m.json"), encoding="utf-8"))
     arcs = arcs_of(topology)
@@ -222,17 +233,12 @@ def main(atlas, codes):
             value = CALLED.get(entry["code"] or entry["name"], {}).get(tongue) or names[tongue].get(entry["code"], entry["name"])
             return value[0] if isinstance(value, list) else value
         rows.append("\t".join([entry["code"], entry["long"], *map(called, TONGUES), entry["name"]]))
-        body += varint(len(entry["rings"]))
-        for ring in entry["rings"]:
-            body += varint(len(ring))
-            px = py = 0
-            for x, y, w in ring:
-                body += varint(x - px) + varint(y - py) + struct.pack("B", w)
-                px, py = x, y
+        body += written(entry["rings"])
     os.makedirs(OUT, exist_ok=True)
     open(os.path.join(OUT, "countries.bin"), "wb").write(body)
     open(os.path.join(OUT, "countries.tsv"), "w", encoding="utf-8").write("\n".join(rows) + "\n")
     print(len(rows), "countries", sum(len(e["rings"]) for e in found.values()), "rings", sum(len(r) for e in found.values() for r in e["rings"]), "points", len(body), "bytes")
 
 
-main(sys.argv[1], sys.argv[2])
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])
