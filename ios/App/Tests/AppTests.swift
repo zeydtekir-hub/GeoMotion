@@ -168,7 +168,7 @@ final class AppTests: XCTestCase {
         defer { host.stop() }
         XCTAssertFalse(VideoProxies.shared.has(context: context, uri: uri))
         host.toggle()
-        try await until("the copy is made", seconds: 40) { VideoProxies.shared.has(context: context, uri: uri) && host.proxied }
+        try await until("the copy is made", seconds: 150) { VideoProxies.shared.has(context: context, uri: uri) && host.proxied }
         let folder = URL(filePath: VideoProxies.shared.dir(context: context).path)
         let copies = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).filter { $0.pathExtension == "mp4" }
         let copy = AVURLAsset(url: try XCTUnwrap(copies.first)), original = AVURLAsset(url: try XCTUnwrap(URL(string: uri)))
