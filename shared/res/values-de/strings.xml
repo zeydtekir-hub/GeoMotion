@@ -3868,7 +3868,7 @@
     <string name="map_style_outdoor">Gelände</string>
     <string name="map_style_dark">Dunkel</string>
     <string name="map_style_own">Eigene Karte</string>
-    <string name="map_sharp_project">Projektgröße</string>
+    <string name="map_sharp_1080">1080p</string>
     <string name="map_sharp_zoom">Scharf zum Hineinzoomen</string>
     <string name="map_add">Karte einfügen</string>
     <string name="map_loading">Karte wird geladen: %1$d %%</string>

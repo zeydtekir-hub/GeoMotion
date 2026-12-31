@@ -3904,7 +3904,7 @@
     <string name="map_style_outdoor">Outdoor</string>
     <string name="map_style_dark">Dark</string>
     <string name="map_style_own">Own map</string>
-    <string name="map_sharp_project">Project size</string>
+    <string name="map_sharp_1080">1080p</string>
     <string name="map_sharp_zoom">Sharp for zooming in</string>
     <string name="map_add">Add map</string>
     <string name="map_loading">Loading map: %1$d%%</string>

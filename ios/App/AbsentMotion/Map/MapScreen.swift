@@ -66,7 +66,7 @@ struct MapScreen: View {
                 if !places.isEmpty { results }
             }
             chips(styles, active: { $0.id == style }, name: { tr($0.name) }) { style = $0.id; notice = nil }
-            chips([false, true], active: { $0 == zoomable }, name: { tr($0 ? R.map_sharp_zoom : R.map_sharp_project) }) { zoomable = $0 }
+            chips([false, true], active: { $0 == zoomable }, name: { tr($0 ? R.map_sharp_zoom : R.map_sharp_1080) }) { zoomable = $0 }
             if let notice { label(tr(notice), 13, Am.Accent).multilineTextAlignment(.center) }
             if let progress {
                 AccentPill(tr(R.map_loading, Int(progress * 100)) + " · " + tr(R.cancel), primary: false, wide: true) { work?.cancel() }

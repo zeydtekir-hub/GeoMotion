@@ -17,6 +17,7 @@ struct MapTile: Equatable {
 struct MapPlan {
     static let tilePixels = 1024.0
     static let deepest = 22
+    static let shortSide = 1080.0
     static let longestSide = 4096.0
 
     let zoom: Int
@@ -46,8 +47,8 @@ struct MapPlan {
     }
 
     static func size(sceneWidth: Int, sceneHeight: Int, zoomable: Bool) -> (width: Int, height: Int) {
-        let longest = Double(max(sceneWidth, sceneHeight, 1))
-        let scale = min(zoomable ? longestSide / longest : 1, longestSide / longest)
+        let limit = longestSide / Double(max(sceneWidth, sceneHeight, 1))
+        let scale = zoomable ? limit : min(shortSide / Double(max(min(sceneWidth, sceneHeight), 1)), limit)
         return (max(Int((Double(sceneWidth) * scale).rounded()), 1), max(Int((Double(sceneHeight) * scale).rounded()), 1))
     }
 }
