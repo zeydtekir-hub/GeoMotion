@@ -74,6 +74,15 @@ jobs:
           path: ${{ runner.temp }}/look
           if-no-files-found: ignore
           retention-days: 3
+      - name: Print small copies of the screens
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/look" || exit 0
+          for picture in *.png; do
+            [ -e "$picture" ] || continue
+            sips -s format jpeg -s formatOptions 60 --resampleWidth 420 "$picture" --out small.jpg >/dev/null
+            echo "LOOK ${picture%.png} $(base64 -i small.jpg | tr -d '\n')"
+          done
       - if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

@@ -5,7 +5,7 @@ Fork von AbsentMotion 6.1.1 (Commit `fc2979a24`, Apache-2.0): Motion-Graphics- u
 ## Arbeitsweise
 
 - Phasen 0–8 nacheinander (Liste in `docs/AUDIT.md`). Nach jeder Phase: Tests ausführen, IPA bauen, committen, kurz berichten und **auf das OK des Nutzers warten**.
-- Aktueller Stand: Phase 0 bestätigt. Phase 1 als IPA 0.1.0 gebaut, 32 iPhone-Tests grün; offen ist der Test auf dem iPhone. Phase 2 erst nach dem OK des Nutzers. Dazwischen auf Wunsch: Karten von MapTiler (0.1.1, `ios/App/AbsentMotion/Map`) und eigenes violettes Aussehen (0.2.0).
+- Aktueller Stand: Phase 0 bestätigt. Phase 1 als IPA 0.1.0 gebaut, 32 iPhone-Tests grün; offen ist der Test auf dem iPhone. Phase 2 erst nach dem OK des Nutzers. Dazwischen auf Wunsch: Karten von MapTiler (0.1.1, `ios/App/AbsentMotion/Map`) und eigenes violettes Aussehen (0.2.0) mit neuem Aufbau (0.3.0).
 - Nichts neu bauen, was schon gut funktioniert.
 - Der Nutzer hat keinen Mac und kein Xcode: nie Anweisungen dafür geben. Build-Fehler selbst im Log lesen und beheben.
 - Eine einzige App und IPA mit allen Funktionen, keine Varianten. Bundle-ID nie ändern.
@@ -26,7 +26,7 @@ Fork von AbsentMotion 6.1.1 (Commit `fc2979a24`, Apache-2.0): Motion-Graphics- u
 - `android`, `pc`, `linux`, `macos`, `windows` bleiben wegen der Tests und gemeinsamer Quellen im Repo; ausgeliefert wird nur iOS.
 
 - Name, Bundle-ID und Version stehen nur in `ios/App/Brand.xcconfig`; in Texten setzt `Strings.kt` bzw. `ios/brand_help.py` den Namen ein, im Code `BuildConfig.APP_NAME`. Icon: `python3 ios/icon.py`. Versionshinweise: `ios/whats-new/<Version>.md`.
-- Aussehen: Farben in `ui/theme/Am.kt` (Violett, die Kennung `AbsentMotion` bleibt wegen gespeicherter Einstellungen), Glas, Karten und Kacheln in `Core/Motion.swift` (`glass`, `homeCard`, `tileFace`). Bilder der Bildschirme aus dem Simulator: Artefakt `look` jedes Builds (`ios/App/Tests/LookTests.swift`).
+- Aussehen: Farben in `ui/theme/Am.kt` (Violett, die Kennung `AbsentMotion` bleibt wegen gespeicherter Einstellungen), Glas, Karten und Kacheln in `Core/Motion.swift` (`glass`, `homeCard`, `tileFace`). Bilder der Bildschirme aus dem Simulator: Artefakt `look` jedes Builds, klein auch als `LOOK`-Zeilen im Log (`ios/App/Tests/LookTests.swift`).
 - Vererbung vom Elternteil: Attribute `inherit` und `inheritOpacityFrom`. Kotlin (`editor/ParentInheritance.kt`, `StructureActions.kt`) und C++ (`inheritance.cpp`, `styles.cpp`, `motion.cpp`) rechnen doppelt und müssen gleich bleiben.
 - Eine Kurve steht am **späteren** Keyframe. Kurven: `model/CurveText.kt`, `model/CurveSpeed.kt`, `editor/CurveClipboard.kt`, `editor/KeyChoice.kt`.
 
