@@ -60,9 +60,9 @@ struct FolderCard: View {
     private func act() { if desk || host.chosen.isEmpty { open() } }
 
     private var row: some View {
-        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
         return HStack(spacing: 0) {
-            FolderPictures(host: host, items: items).padding(5).background(Am.HomePanel).box(80).rounded(12).padding(8).accessibilityHidden(true)
+            FolderPictures(host: host, items: items).padding(5).background(Am.HomePanel).box(80).rounded(17).padding(8).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 8) {
                 label(folder.name, 17, Am.Navy, .bold).lineLimit(1)
                 FolderFact(text: count)
@@ -70,11 +70,11 @@ struct FolderCard: View {
             .padding(.leading, 8).wide(.leading).spoken(voice, action: act)
             Menu { FolderMenu(host: host, folder: folder) } label: { Icon(HomeIcons.shared.More, 24, Am.HomeDim).box(48, 80).contentShape(Rectangle()) }.accessibilityLabel(tr(R.home_more))
         }
-        .frame(minHeight: 96).background(Am.Card, in: shape).contentShape(shape).onTapGesture(perform: act)
+        .frame(minHeight: 96).homeCard(24).contentShape(shape).onTapGesture(perform: act)
     }
 
     private var square: some View {
-        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         return Am.Card.aspectRatio(1, contentMode: .fit)
             .overlay { FolderPictures(host: host, items: items).padding(5).background(Am.HomePanel).accessibilityHidden(true) }
             .overlay(alignment: .bottom) { SquareCaption(title: folder.name) { FolderFact(text: count, color: .white) }.spoken(voice, action: act) }

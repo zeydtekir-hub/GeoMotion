@@ -102,7 +102,7 @@ internal fun icon(name: String): ImageVector = icons.getOrPut(name) {
 }
 
 internal enum class SettingsSection(@StringRes val title: Int, @StringRes val summary: Int, val icon: String, val tint: Color) {
-    Customization(R.string.settings_section_customization, R.string.settings_summary_customization, "palette", Color(0xFFDB5322)),
+    Customization(R.string.settings_section_customization, R.string.settings_summary_customization, "palette", Color(0xFF7440E8)),
     Editor(R.string.settings_group_editor, R.string.settings_summary_editor, "editor", Color(0xFF3B82F6)),
     Playback(R.string.settings_group_playback, R.string.settings_summary_playback, "play", Color(0xFF22A06B)),
     Projects(R.string.settings_group_projects, R.string.settings_summary_projects, "folder", Color(0xFFD98A0B)),

@@ -5,17 +5,20 @@ struct HomeTitle: View {
     @State private var began: Date?
 
     var body: some View {
-        label(TitleTrick.shared.WORD, 22, Am.Navy, .medium).lineLimit(1).minimumScaleFactor(0.6)
-            .opacity(began == nil ? 1 : 0)
-            .overlay {
-                if let began {
-                    SwiftUI.TimelineView(.animation) { timeline in
-                        Canvas { context, size in paint(context, size, Float(timeline.date.timeIntervalSince(began) * 1000)) }
+        HStack(spacing: 7) {
+            Canvas { context, size in Self.mark(context, size, drawn: 1, dot: 1) }.box(24).opacity(began == nil ? 1 : 0).accessibilityHidden(true)
+            label(TitleTrick.shared.WORD, 21, Am.Navy, .bold).lineLimit(1).minimumScaleFactor(0.6)
+                .opacity(began == nil ? 1 : 0)
+                .overlay {
+                    if let began {
+                        SwiftUI.TimelineView(.animation) { timeline in
+                            Canvas { context, size in paint(context, size, Float(timeline.date.timeIntervalSince(began) * 1000)) }
+                        }
+                        .padding(.vertical, -8).allowsHitTesting(false)
                     }
-                    .padding(.vertical, -8).allowsHitTesting(false)
                 }
-            }
-            .contentShape(Rectangle()).onTapGesture(perform: start)
+        }
+        .contentShape(Rectangle()).onTapGesture(perform: start)
     }
 
     private func start() {
@@ -32,7 +35,7 @@ struct HomeTitle: View {
         let word = Array(trick.WORD), short = Array(trick.SHORT)
         let kept = trick.Kept.map(\.intValue)
         let all = CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
-        func glyph(_ text: String) -> GraphicsContext.ResolvedText { canvas.resolve(label(text, 22, Am.Navy, .medium)) }
+        func glyph(_ text: String) -> GraphicsContext.ResolvedText { canvas.resolve(label(text, 21, Am.Navy, .bold)) }
         func width(_ text: String) -> CGFloat { glyph(text).measure(in: all).width }
         let whole = width(trick.WORD)
         let fit = min(1, size.width / max(whole, 1))
@@ -63,21 +66,23 @@ struct HomeTitle: View {
     }
 
     private func logo(_ canvas: GraphicsContext, _ center: CGPoint, _ ms: Float) {
-        let trick = TitleTrick.shared
+        let trick = TitleTrick.shared, whole = CGFloat(trick.LOGO_DP)
         let drawn = CGFloat(trick.drawn(ms: ms))
         guard drawn > 0 else { return }
-        let whole = CGFloat(trick.LOGO_DP), dot = CGFloat(trick.dot(ms: ms)), ink = GraphicsContext.Shading.color(Am.Navy)
-        func round(_ x: CGFloat, _ y: CGFloat, _ radius: CGFloat) -> Path { Path(ellipseIn: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2)) }
         var context = canvas
-        context.translateBy(x: center.x, y: center.y)
-        context.fill(round(0, 0, CGFloat(trick.DOT) * whole * dot), with: ink)
-        context.rotate(by: .degrees(Double(trick.turn(ms: ms))))
-        context.fill(round(CGFloat(trick.SPARK_X) * whole, CGFloat(trick.SPARK_Y) * whole, CGFloat(trick.SPARK) * whole * dot), with: ink)
-        context.opacity = Double(min(drawn * 3, 1))
-        for arc in trick.Arcs {
-            let from = Double(arc.get(index: 0)), sweep = Double(arc.get(index: 1)) * Double(drawn)
-            let line = Path { $0.addArc(center: .zero, radius: CGFloat(trick.RADIUS) * whole, startAngle: .degrees(from), endAngle: .degrees(from + sweep), clockwise: false) }
-            context.stroke(line, with: ink, style: StrokeStyle(lineWidth: CGFloat(trick.STROKE) * whole, lineCap: .round))
+        context.translateBy(x: center.x - whole / 2, y: center.y - whole / 2)
+        Self.mark(context, CGSize(width: whole, height: whole), drawn: drawn, dot: CGFloat(trick.dot(ms: ms)))
+    }
+
+    static func mark(_ canvas: GraphicsContext, _ size: CGSize, drawn: CGFloat, dot: CGFloat) {
+        let unit = min(size.width, size.height) / 68
+        func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: size.width / 2 + (x - 54) * unit, y: size.height / 2 + (y - 54) * unit) }
+        let ink = GraphicsContext.Shading.linearGradient(Gradient(colors: [Am.HomeAccent, Am.AccentLit]), startPoint: at(32, 74), endPoint: at(76, 34))
+        let curve = Path { $0.move(to: at(32, 74)); $0.addCurve(to: at(76, 34), control1: at(58, 74), control2: at(50, 34)) }
+        canvas.stroke(curve.trimmedPath(from: 0, to: drawn), with: ink, style: StrokeStyle(lineWidth: 8 * unit, lineCap: .round))
+        for center in [at(32, 74), at(76, 34)] {
+            let r = 11 * unit * dot
+            canvas.fill(Path { $0.addLines([CGPoint(x: center.x, y: center.y - r), CGPoint(x: center.x + r, y: center.y), CGPoint(x: center.x, y: center.y + r), CGPoint(x: center.x - r, y: center.y)]); $0.closeSubpath() }, with: ink)
         }
     }
 }

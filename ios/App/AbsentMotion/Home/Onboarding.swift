@@ -27,7 +27,7 @@ struct Onboarding: View {
             }
             .frame(maxWidth: wide ? 1100 : 560).frame(maxWidth: .infinity).opacity(leaving ? 0 : 1)
         }
-        .enterFade().background(Am.HomeBg.ignoresSafeArea())
+        .enterFade().background { ZStack { Am.HomeBg.ignoresSafeArea(); HomeGlow() } }
     }
 
     private var glide: AnyTransition { .asymmetric(insertion: .opacity.combined(with: .offset(x: still ? 0 : back == (direction == .rightToLeft) ? 24 : -24)), removal: .opacity) }
@@ -76,7 +76,7 @@ private struct ContinueButton: View {
 
     var body: some View {
         Press(text, enabled: enabled, scale: 0.98, action: action) {
-            label(text, 16, Am.OnNavy, .medium).lineLimit(1).wide().frame(height: 52).background(Am.Navy, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            label(text, 16, Am.OnAccent, .bold).lineLimit(1).wide().frame(height: 54).glass(Capsule(), tint: Am.Accent, interactive: true)
         }
     }
 }

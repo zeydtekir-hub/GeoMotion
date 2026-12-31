@@ -320,7 +320,7 @@ struct BigButton: View {
                 label(text, 17, ink, .bold).multilineTextAlignment(.center).lineLimit(2)
             }
             .padding(.horizontal, 12).padding(.vertical, 4).frame(maxWidth: .infinity, minHeight: 52)
-            .glass(RoundedRectangle(cornerRadius: 18, style: .continuous), tint: primary ? Am.Accent : Am.HomeLine, interactive: true)
+            .glass(Capsule(), tint: primary ? Am.Accent : Am.HomeLine, interactive: true)
         }
         .accessibilityLabel(text)
     }

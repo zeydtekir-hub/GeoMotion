@@ -163,8 +163,8 @@ struct Chip: View {
 
     var body: some View {
         Press(enabled: enabled, action: action) {
-            label(text, large ? 17 : 15, on ? (large ? Am.OnNavy : home ? Am.OnNavyAccent : Am.OnAccent) : home ? (large ? Am.HomeDim : Am.Navy) : Am.OnDark, .medium).lineLimit(1).minimumScaleFactor(0.65).padding(.horizontal, large ? 16 : 14).frame(minHeight: large ? 40 : 36)
-                .glass(Capsule(), tint: on ? (home ? Am.Navy : Am.Accent) : home ? Am.Card : nil, interactive: true)
+            label(text, large ? 17 : 15, on ? Am.OnAccent : home ? (large ? Am.HomeDim : Am.Navy) : Am.OnDark, .medium).lineLimit(1).minimumScaleFactor(0.65).padding(.horizontal, large ? 16 : 14).frame(minHeight: large ? 40 : 36)
+                .glass(Capsule(), tint: on ? Am.Accent : home ? Am.Card : nil, interactive: true)
         }
         .accessibilityLabel(text).accessibilityAddTraits(on ? .isSelected : [])
     }

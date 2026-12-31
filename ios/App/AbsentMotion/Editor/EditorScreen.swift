@@ -218,7 +218,7 @@ struct AddButton: View {
 
     var body: some View {
         Press(tr(R.add_layer), action: { animate { state.addOpen = true } }) {
-            Icon(ChromeIcons.shared.Plus, 24, Am.Accent).box(47).glass(Circle(), interactive: true).overlay { Circle().strokeBorder(Am.Accent, lineWidth: 1.8) }.box(73)
+            Icon(ChromeIcons.shared.Plus, 26, Am.OnAccent).box(54).glass(RoundedRectangle(cornerRadius: 20, style: .continuous), tint: Am.Accent, interactive: true).box(73)
         }
         .tutorialGuard()
     }

@@ -27,6 +27,16 @@ extension View {
 
     func darkGlass(_ shape: some Shape = Capsule(), interactive: Bool = false) -> some View { background(Color.black.opacity(0.45), in: shape).glass(shape, interactive: interactive) }
 
+    func homeCard(_ radius: CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return background(Am.Card.opacity(0.74), in: shape).overlay { shape.strokeBorder(LinearGradient(colors: [Am.HomeAccent.opacity(0.34), Am.HomeAccent.opacity(0.06)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1).allowsHitTesting(false) }
+    }
+
+    func tileFace(_ radius: CGFloat = 16, on: Bool = false) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return background { shape.fill(on ? Am.AccentDeep : Am.Button).overlay { shape.strokeBorder(LinearGradient(colors: [Am.AccentGlow.opacity(on ? 0.7 : 0.26), Am.AccentGlow.opacity(0.03)], startPoint: .top, endPoint: .bottom), lineWidth: 1) } }
+    }
+
     func pane(_ radius: CGFloat, _ fill: Color = .clear) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return background { shape.fill(fill).glass(shape) }.contentShape(shape)

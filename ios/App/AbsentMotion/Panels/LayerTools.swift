@@ -60,13 +60,13 @@ private struct CutRow: View {
                 .tutorialSpot("tool_split")
                 if !before && !past { tool(PanelIcons.shared.TrimRight, R.a11y_trim_end) { state.trimEnd() } }
             }
-            .rounded(10)
+            .rounded(16)
             tool(muted ? PanelIcons.shared.AudioMuted : AudioIcons.shared.Speaker, R.volume_volume, enabled: sound, size: muted ? 24 : 32) { state.volumeOpen = true }.frame(width: px(183)).tutorialSpot("tool_volume")
         }
     }
 
     private func tool(_ icon: ImageVector, _ name: Int32, enabled: Bool = true, size: CGFloat = 24, action: @escaping () -> Void) -> some View {
-        Press(tr(name), enabled: enabled, action: { animate { action() } }) { Icon(icon, size).fill().background(Am.Button) }.rounded(name == R.a11y_speed || name == R.volume_volume ? 10 : 0).tutorialGuard()
+        Press(tr(name), enabled: enabled, action: { animate { action() } }) { Icon(icon, size).fill().background(Am.Button) }.rounded(name == R.a11y_speed || name == R.volume_volume ? 16 : 0).tutorialGuard()
     }
 }
 
@@ -77,8 +77,8 @@ struct TileButton: View {
         let tool = tile.tool, text = tool.text ?? tr(tool.label)
         Press(text, enabled: tile.enabled, action: { animate { tile.onClick() } }) {
             ZStack(alignment: .top) {
-                RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Am.Button)
-                Icon(tool.icon, 24, tile.active ? Am.Accent : Am.OnDark).offset(y: CGFloat(tool.iconY) - 12)
+                Color.clear.tileFace(on: tile.active)
+                Icon(tool.icon, 24, tile.active ? Am.OnDark : Am.AccentGlow).offset(y: CGFloat(tool.iconY) - 12)
                 label(text, 10, Am.OnDarkDim).multilineTextAlignment(.center).lineLimit(tileLines(text)).minimumScaleFactor(0.7).padding(.horizontal, 4).frame(height: 24).offset(y: 32)
             }
         }

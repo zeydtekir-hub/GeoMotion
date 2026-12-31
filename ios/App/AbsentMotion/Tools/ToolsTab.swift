@@ -126,7 +126,7 @@ private struct AddToolsSheet: View {
     private func row(_ id: String) -> some View {
         let tool = ToolsTabKt.toolInfo(id: id)
         return HStack(spacing: 0) {
-            Icon(tool.icon, 22, Am.OnNavy).box(44).background(Am.Navy, in: Circle())
+            Icon(tool.icon, 22, Am.HomeAccent).box(44).background(Am.HomeAccent.opacity(0.14), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
             VStack(alignment: .leading, spacing: 0) {
                 label(tr(tool.title), 17, Am.Navy, .bold)
                 label(tr(tool.about), 14, Am.HomeDim).lineSpacing(0.3)
@@ -148,7 +148,7 @@ private struct ToolCard: View {
     var body: some View {
         Press(scale: 0.98, action: action) {
             HStack(spacing: 0) {
-                Icon(icon, 28, Am.OnNavy).box(56).background(Am.Navy, in: Circle())
+                Icon(icon, 28, Am.HomeAccent).box(56).background(Am.HomeAccent.opacity(0.14), in: RoundedRectangle(cornerRadius: 19, style: .continuous))
                 VStack(alignment: .leading, spacing: 4) {
                     label(title, 19, Am.Navy, .bold)
                     label(about, 15, Am.HomeDim).lineSpacing(2.1)

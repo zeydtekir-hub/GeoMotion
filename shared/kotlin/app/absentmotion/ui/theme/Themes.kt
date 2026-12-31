@@ -98,7 +98,7 @@ object Themes {
 }
 
 object Accents {
-    val Presets: List<Int> = listOf(0xFF3B82F6.toInt(), 0xFF22A861.toInt(), 0xFF9B6BFF.toInt(), 0xFFE8508F.toInt())
+    val Presets: List<Int> = listOf(0xFF3B82F6.toInt(), 0xFF22A861.toInt(), 0xFFFF9A3D.toInt(), 0xFFE8508F.toInt())
     private val Dark = Color(0xFF17181B)
 
     fun contrast(a: Color, b: Color): Float {

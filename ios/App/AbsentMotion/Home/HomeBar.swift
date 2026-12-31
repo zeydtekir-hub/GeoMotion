@@ -10,7 +10,7 @@ struct HomeBar: View {
     @State private var held = false
     @State private var width: CGFloat = 1
     @Environment(\.layoutDirection) private var direction
-    private let gap: CGFloat = 64
+    private var gap: CGFloat { classic ? 64 : 0 }
 
     var body: some View {
         if classic {
@@ -23,9 +23,9 @@ struct HomeBar: View {
                 }
             }
         } else {
-            ZStack {
+            HStack(spacing: 10) {
                 tabs.glass(Capsule())
-                Press(tr(R.home_new_project), scale: 0.9, action: new) { Icon(HomeIcons.shared.Plus, 24, Am.OnAccent).box(56).glass(Circle(), tint: Am.Accent, interactive: true) }
+                Press(tr(R.home_new_project), scale: 0.9, action: new) { Icon(HomeIcons.shared.Plus, 26, Am.OnAccent).box(62).glass(Circle(), tint: Am.Accent, interactive: true) }
             }
             .frame(maxWidth: wide ? 600 : 460).padding(.horizontal, 14).padding(.bottom, 4)
         }
@@ -35,7 +35,7 @@ struct HomeBar: View {
         HStack(spacing: 0) {
             item(0, R.home_tab_projects, HomeIcons.shared.ProjectsTab, HomeIcons.shared.ProjectsTabOff)
             item(3, R.home_tab_community, HomeIcons.shared.CommunityTabOn, HomeIcons.shared.CommunityTab)
-            Color.clear.frame(width: gap)
+            if classic { Color.clear.frame(width: gap) }
             item(1, R.home_tab_templates, HomeIcons.shared.TemplatesTabOn, HomeIcons.shared.TemplatesTab)
             item(2, R.home_tab_tools, HomeIcons.shared.ToolsTabOn, HomeIcons.shared.ToolsTab)
         }
@@ -46,11 +46,11 @@ struct HomeBar: View {
     private func item(_ i: Int, _ name: Int32, _ on: ImageVector, _ off: ImageVector) -> some View {
         Press(scale: 0.92, action: { if page != i { Haptic.tick() }; go(i) }) {
             VStack(spacing: 3) {
-                Icon(page == i ? on : off, 24, Am.Navy)
-                label(tr(name), classic ? 12 : 10.5, Am.Navy, page == i && !classic ? .semibold : .medium).lineLimit(1).minimumScaleFactor(0.75)
+                Icon(page == i ? on : off, 24, page == i ? Am.HomeAccent : Am.HomeMid)
+                label(tr(name), classic ? 12 : 10.5, page == i ? Am.HomeAccent : Am.HomeMid, page == i && !classic ? .semibold : .medium).lineLimit(1).minimumScaleFactor(0.75)
             }
             .padding(.horizontal, 2).fill()
-            .background { Capsule().fill(Am.Navy.opacity(page == i ? held ? 0.16 : classic ? 0 : 0.09 : 0)).padding(4) }
+            .background { Capsule().fill(Am.HomeAccent.opacity(page == i ? held ? 0.26 : classic ? 0 : 0.16 : 0)).padding(4) }
         }
         .accessibilityLabel(tr(name)).accessibilityAddTraits(page == i ? .isSelected : [])
     }

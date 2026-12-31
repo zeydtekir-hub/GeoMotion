@@ -18,7 +18,7 @@ private struct ToolLogoIcon: View {
     let logo: ImageVector?
     let size: CGFloat
 
-    var body: some View { Icon(logo ?? HomeIcons.shared.ToolsTab, size / 2, Am.OnNavy).box(size).background(Am.Navy, in: Circle()) }
+    var body: some View { Icon(logo ?? HomeIcons.shared.ToolsTab, size / 2, Am.HomeAccent).box(size).background(Am.HomeAccent.opacity(0.14), in: RoundedRectangle(cornerRadius: size * 0.34, style: .continuous)) }
 }
 
 private struct ToolHeader: View {

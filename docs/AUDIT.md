@@ -126,6 +126,7 @@ Pfade: `K/` = `shared/kotlin/app/absentmotion/`, `C/` = `shared/cpp/`, `S/` = `i
 | Abgerundete Ecken für beliebige Pfade | fehlt | `C/shapes.cpp` | S |
 | Länder, Suche, Gruppen, Projektionen, Globus | fehlt | neu | XL |
 | Karten von MapTiler als Ebene (Zusatzwunsch) | in 0.1.1 ergänzt: Ausschnitt wählen, Ort suchen, 6 Stile inkl. eigener Karte, 1080p oder bis 4096 Pixel, eigener Schlüssel im Schlüsselbund | auf dem iPhone testen | M |
+| Eigenes Aussehen mit violetten Akzenten (Zusatzwunsch) | in 0.2.0: eigene Farben, Glaskarten, neue Leisten, Kacheln und Zeichen; Liquid Glass bleibt | auf dem iPhone ansehen | M |
 | GeoJSON-Import | fehlt | neu | M |
 | Morph zwischen beliebigen Formen | teilweise: nur bei gleicher Punktstruktur | `K/model/VectorPaths.kt` | XL |
 | Text zu Shape | teilweise: Umrisse in der Engine vorhanden | `C/text.cpp:1306` | M |

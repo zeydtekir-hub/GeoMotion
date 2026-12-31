@@ -154,6 +154,7 @@ struct HomePicture: View {
 
     var body: some View {
         ZStack {
+            HomeGlow()
             if let picture { Color.clear.overlay { Image(uiImage: picture).resizable().scaledToFill() }.clipped().opacity(Double(settings.homePictureOpacity) / 100).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true) }
         }
         .task(id: settings.homePicture?.path) { picture = try? await HomeHostKt.homePicture(file: settings.homePicture) }
@@ -395,7 +396,10 @@ private struct ProjectsPane: View {
                 Text("\(label(tr(R.home_asset_prompt_first), 17, Am.Navy))\n\(label(tr(R.home_asset_prompt_bold), 17, Am.Navy, .bold))").multilineTextAlignment(.center)
                 if host.hasTrash { deleted }
             }
-            .padding(.top, 243).fill(.top).overlay(alignment: .bottom) { Icon(HomeIcons.shared.ArrowDown, 56, Am.HomeInk).padding(.bottom, 28).allowsHitTesting(false) }.enterFade()
+            .padding(.top, 243).fill(.top).overlay(alignment: .bottom) {
+                Icon(HomeIcons.shared.ArrowDown, 56, Am.HomeAccent).padding(.trailing, app.settings.classicBar ? 0 : 3).frame(maxWidth: tablet ? 600 : 460, alignment: app.settings.classicBar ? .center : .trailing)
+                    .padding(.horizontal, 14).padding(.bottom, 28).allowsHitTesting(false)
+            }.enterFade()
         } else {
             VStack(spacing: 0) {
                 Drawing { $0.drawEmptyProjects() }.frame(width: 220, height: 150).accessibilityHidden(true)
@@ -455,11 +459,11 @@ private struct ImportFace: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Icon(icon, 22, Am.Navy)
+            Icon(icon, 20, Am.HomeAccent).box(34).background(Am.HomeAccent.opacity(0.14), in: Circle())
             label(text, 14, Am.Navy, .medium).lineSpacing(1.3).lineLimit(3).minimumScaleFactor(0.85).multilineTextAlignment(.leading).wide(.leading)
             Icon(HomeIcons.shared.ChevronRight, 18, Am.HomeMid)
         }
-        .padding(.horizontal, 12).padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 48, maxHeight: .infinity).background(Am.Card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(.horizontal, 12).padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 52, maxHeight: .infinity).homeCard(24)
     }
 }
 
@@ -506,10 +510,10 @@ private struct ProjectCard: View {
 
     var body: some View {
         let selected = host.chosen.contains(info.id), pinned = app.settings.pinned.contains(info.id)
-        let shape = RoundedRectangle(cornerRadius: app.settings.homeCards ? 16 : 18, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: app.settings.homeCards ? 22 : 24, style: .continuous)
         let place = searching ? host.folders.of(info: info)?.name : nil
         Group { if app.settings.homeCards { square(selected, pinned, place) } else { row(selected, pinned, place) } }
-        .background(Am.Card, in: shape).overlay { shape.strokeBorder(selected ? Am.Accent : .clear, lineWidth: 2) }.contentShape(shape)
+        .homeCard(app.settings.homeCards ? 22 : 24).overlay { shape.strokeBorder(selected ? Am.Accent : .clear, lineWidth: 2) }.contentShape(shape)
         .onTapGesture(perform: act)
         .onLongPressGesture(minimumDuration: 0.4) { Haptic.hold(); choose() }
         .animation(.fast, value: selected)
@@ -551,7 +555,7 @@ private struct ProjectCard: View {
                 }
             }
             .overlay(alignment: .topTrailing) { if host.chosen.isEmpty { more(pinned, onPicture: true) } else { mark(selected, onPicture: true) } }
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     private func spoken(_ selected: Bool, _ pinned: Bool, _ place: String?) -> Spoken { Spoken(value: voice(pinned, place), selected: selected, action: act) }
@@ -653,7 +657,7 @@ private struct Thumbnail: View {
     var body: some View {
         ProjectPicture(host: host, info: info).fill().background(Am.HomePanel)
             .overlay(alignment: .bottomLeading) { if !info.damaged { ProjectLength(info: info).padding(4) } }
-            .box(80).rounded(12).accessibilityHidden(true)
+            .box(80).rounded(17).accessibilityHidden(true)
     }
 }
 

@@ -50,9 +50,30 @@ jobs:
           import json, sys
           found = [d["udid"] for runtime, devices in sorted(json.load(sys.stdin)["devices"].items()) if ".iOS-27" in runtime for d in devices if d["name"].startswith("iPhone 17")]
           print(found[-1])')"
+          export TEST_RUNNER_LOOK_DIR="$RUNNER_TEMP/look"
+          mkdir -p "$TEST_RUNNER_LOOK_DIR"
+          (
+            while true; do
+              for wish in "$TEST_RUNNER_LOOK_DIR"/*.wish; do
+                [ -e "$wish" ] || continue
+                xcrun simctl io booted screenshot "${wish%.wish}.png" || true
+                rm -f "$wish"
+              done
+              sleep 0.3
+            done
+          ) &
+          PHOTOS=$!
+          trap 'kill $PHOTOS' EXIT
           xcodebuild test -project ios/App/AbsentMotion.xcodeproj -scheme AbsentMotion -configuration Debug \
             -only-testing:AbsentMotionTests -destination "id=$DEVICE" -derivedDataPath ios/build/DerivedData \
             -resultBundlePath "$RUNNER_TEMP/tests.xcresult" AM_NATIVE_OUT="$PWD/ios/build/native" CODE_SIGNING_ALLOWED=NO
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: look
+          path: ${{ runner.temp }}/look
+          if-no-files-found: ignore
+          retention-days: 3
       - if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

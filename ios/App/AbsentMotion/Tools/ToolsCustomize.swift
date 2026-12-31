@@ -169,8 +169,8 @@ struct CustomizeToolsSheet: View {
             ForEach([R.tools_customize_page, R.tools_customize_project].indices, id: \.self) { i in
                 let on = tab == i
                 Press(scale: 1, action: { board.held = nil; tab = i }) {
-                    label(tr(i == 0 ? R.tools_customize_page : R.tools_customize_project), 15, on ? Am.OnNavy : Am.Navy, .medium).lineLimit(1).fill()
-                        .background(on ? Am.Navy : .clear, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    label(tr(i == 0 ? R.tools_customize_page : R.tools_customize_project), 15, on ? Am.OnAccent : Am.Navy, .medium).lineLimit(1).fill()
+                        .background(on ? Am.Accent : .clear, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
@@ -208,7 +208,7 @@ private struct CustomizeRow<End: View>: View {
             Press(tr(tool.title), scale: 1, action: toggle) {
                 HStack(spacing: 0) {
                     CheckMark(on: on)
-                    Icon(tool.icon, 20, Am.OnNavy).box(40).background(Am.Navy, in: Circle()).padding(.leading, 14)
+                    Icon(tool.icon, 20, Am.HomeAccent).box(40).background(Am.HomeAccent.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous)).padding(.leading, 14)
                     VStack(alignment: .leading, spacing: 0) {
                         label(tr(tool.title), 16, Am.Navy, .bold).lineLimit(1)
                         label(tr(tool.about), 13, Am.HomeDim).lineSpacing(1.5).lineLimit(1)

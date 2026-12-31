@@ -186,10 +186,10 @@ private struct MediaSquare: View {
         let tint = active ? Am.Accent : Am.OnDark
         Press(scale: 0.96, action: action) {
             VStack(spacing: 0) {
-                Icon(icon, 18, tint)
+                Icon(icon, 20, active ? Am.Accent : Am.AccentGlow).padding(.bottom, 3)
                 label(text, 11, tint).lineLimit(2).multilineTextAlignment(.center).padding(.horizontal, 4)
             }
-            .fill().background(active ? Am.Accent.opacity(0.16) : Am.Well)
+            .fill().tileFace(14, on: active)
         }
         .animation(.fast, value: active)
         .accessibilityLabel(text).tutorialGuard()

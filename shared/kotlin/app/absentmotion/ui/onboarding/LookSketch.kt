@@ -115,13 +115,18 @@ private fun DrawScope.touchHome(p: Palette, form: LookForm, floating: Boolean) {
     val plusY = if (floating) bottom + 16f else bottom + 2f
     if (floating) {
         val left = if (phone) 10f else middle - 110f
-        bar(p.Card, left, bottom - 2f, 2f * (middle - left), 36f, 18f)
-        drawRoundRect(p.HomeLine, Offset(left, bottom - 2f), Size(2f * (middle - left), 36f), CornerRadius(18f), Stroke(1f))
+        val wide = 2f * (middle - left) - 42f
+        bar(p.Card, left, bottom - 2f, wide, 36f, 18f)
+        drawRoundRect(p.HomeLine, Offset(left, bottom - 2f), Size(wide, 36f), CornerRadius(18f), Stroke(1f))
+        for (n in 0..3) tab(p, n, left + wide * (n + 0.5f) / 4f, bottom + 12f)
+        drawCircle(p.Accent, 18f, Offset(2f * middle - left - 18f, plusY))
+        plus(p.OnAccent, 2f * middle - left - 18f, plusY, 6.5f, 2.2f)
+        return
     } else {
         drawRect(p.Card, Offset(0f, bottom), Size(w, h))
         drawLine(p.HomeLine, Offset(0f, bottom), Offset(w, bottom), 1f)
     }
-    for ((n, x) in listOf(-66f, -36f, 36f, 66f).withIndex()) tab(p, n, middle + x, bottom + if (floating) 12f else 15f)
+    for ((n, x) in listOf(-66f, -36f, 36f, 66f).withIndex()) tab(p, n, middle + x, bottom + 15f)
     drawCircle(p.Accent, 17f, Offset(middle, plusY))
     plus(p.OnAccent, middle, plusY, 6.5f, 2.2f)
 }
@@ -203,7 +208,7 @@ private fun DrawScope.picture(i: Int, x: Float, y: Float, w: Float, h: Float) = 
             2 -> {
                 ground(0xFF2A2D3A, 0xFF16181F)
                 val tall = listOf(10f, 20f, 14f, 28f, 22f, 30f, 16f, 9f)
-                for ((n, v) in tall.withIndex()) bar(if (n < 4) Color(0xFF5BB4A0) else Color(0xFFFF8F66), 27.5f + n * 4.6f, 25f - v / 2f, 2.8f, v)
+                for ((n, v) in tall.withIndex()) bar(if (n < 4) Color(0xFF8FA2FF) else Color(0xFFFFA9D6), 27.5f + n * 4.6f, 25f - v / 2f, 2.8f, v)
             }
             3 -> {
                 ground(0xFF9BE3CB, 0xFF3FA39A)

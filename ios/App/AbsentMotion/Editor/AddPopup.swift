@@ -64,7 +64,7 @@ struct AddPopup: View {
         }
         .animation(.enter, value: tab)
         .background(Am.Button)
-        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 16, topTrailingRadius: 16, style: .continuous))
+        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 26, topTrailingRadius: 26, style: .continuous))
         .frame(height: 244)
     }
 }
@@ -86,6 +86,7 @@ struct TabButton: View {
                 Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity).frame(maxHeight: .infinity)
+            .background { RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Am.Accent.opacity(active ? 0.18 : 0)).padding(3) }
         }
         .animation(.fast, value: active)
         .accessibilityLabel(tr(tab.name)).accessibilityAddTraits(active ? .isSelected : [])

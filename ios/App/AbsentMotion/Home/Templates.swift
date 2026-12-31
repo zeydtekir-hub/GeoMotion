@@ -155,7 +155,7 @@ private struct LibraryCard<Facts: View>: View {
             .box(80).rounded(12).padding(8).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 8) { label(title, 17, Am.Navy, .bold).lineLimit(lines).multilineTextAlignment(.leading); facts() }.padding(.leading, 8).padding(.trailing, 48).wide(.leading)
         }
-        .frame(minHeight: 96).background(Am.Card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .frame(minHeight: 96).homeCard(24)
         .task(id: title + key) { shown = await picture() }
     }
 }
@@ -177,7 +177,7 @@ private struct PresetTools: View {
                 }
                 if chosen != nil { Press(tr(R.presets_preview_clear), action: { host.preview = nil }) { Icon(HomeIcons.shared.Close, 20, Am.HomeMid).box(48) } }
             }
-            .background(Am.Card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .homeCard(24)
             HStack(spacing: 8) {
                 tool(HomeIcons.shared.Download, R.presets_back_up, some) { host.backUp() }
                 tool(HomeIcons.shared.ImportFile, R.presets_load, true) { host.load() }
@@ -193,7 +193,7 @@ private struct PresetTools: View {
                 Icon(icon, 22, Am.Navy)
                 label(tr(text), 14, Am.Navy, .medium).lineLimit(2).multilineTextAlignment(.leading).wide(.leading)
             }
-            .padding(.horizontal, 14).padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 48, maxHeight: .infinity).background(Am.Card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .padding(.horizontal, 14).padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 48, maxHeight: .infinity).homeCard(24)
         }
     }
 }
