@@ -1,5 +1,6 @@
 package app.absentmotion.editor
 
+import app.absentmotion.audio.BeatHit
 import app.absentmotion.model.HoldEasing
 import app.absentmotion.model.Keyframe
 import app.absentmotion.model.Layer
@@ -11,6 +12,7 @@ import app.absentmotion.model.applyingToChildren
 import app.absentmotion.model.formatFloats
 import app.absentmotion.model.withKeyframes
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.pow
@@ -30,6 +32,7 @@ object MapMove {
     internal const val FLASH = 0.6f
     internal const val MARK = "mapMove"
     private const val CALMEST_BEAT_MS = 280
+    private const val FASTEST_BEAT_MS = 375
 
     internal val farthest: Float get() = 1 / (DRIFT.pow(BEATS) * JUMP.pow(BEATS - 1))
 
@@ -43,23 +46,47 @@ object MapMove {
 
     fun near(width: Int, height: Int): Float = maxOf(margin(width, height, shaken = true), margin(width, height, shaken = false) / (DRIFT * DRIFT * JUMP))
 
-    internal fun markedBeats(scene: Scene, start: Int): List<Int>? {
-        val beats = ArrayList<Int>(BEATS)
-        var last = scene.frameStart(start)
-        for (mark in scene.bookmarks) {
-            if (mark - last < CALMEST_BEAT_MS) continue
-            beats += scene.frameAt(mark)
-            last = mark
-            if (beats.size == BEATS) return beats
-        }
-        return null
+    internal fun onMarks(scene: Scene, at: Int): MapTiming? {
+        val marks = scene.bookmarks
+        if (following(marks, scene.frameStart(at)).size < BEATS) return null
+        return onBeats(scene, at, marks)
     }
+
+    internal fun onBeats(scene: Scene, at: Int, beats: List<Int>): MapTiming? {
+        val gap = usualGap(beats) ?: return null
+        val now = scene.frameStart(at)
+        val nearest = beats.minBy { abs(it - now) }
+        val begin = if (at > 0 && abs(nearest - now) <= gap / 2) nearest else now
+        val next = ArrayList(following(beats, begin).ifEmpty { listOf(begin + gap) })
+        while (next.size < BEATS) next += next.last() + gap
+        fun frame(ms: Int) = (ms * scene.fps / 1000.0).roundToInt()
+        return MapTiming(frame(begin), next.map(::frame))
+    }
+
+    internal fun calmed(hits: List<BeatHit>): List<Double> {
+        val gap = usualGap(hits.map { it.atMs.roundToInt() }) ?: return emptyList()
+        if (gap >= FASTEST_BEAT_MS) return hits.map { it.atMs }
+        val phase = (0..1).maxBy { p -> hits.filterIndexed { i, _ -> i % 2 == p }.map { it.strength }.average() }
+        return hits.filterIndexed { i, _ -> i % 2 == phase }.map { it.atMs }
+    }
+
+    private fun usualGap(beats: List<Int>): Int? =
+        beats.zipWithNext { a, b -> b - a }.filter { it >= CALMEST_BEAT_MS }.sorted().let { it.getOrNull(it.size / 2) }
+
+    private fun following(beats: List<Int>, begin: Int): List<Int> {
+        var last = begin
+        return beats.filter { beat -> (beat - last >= CALMEST_BEAT_MS).also { if (it) last = beat } }.take(BEATS)
+    }
+
+    internal fun counted(scene: Scene, start: Int, bpm: Int) = MapTiming(start, countedBeats(scene, start, bpm))
 
     internal fun countedBeats(scene: Scene, start: Int, bpm: Int): List<Int> {
         val beat = 60f / bpm.coerceIn(SLOWEST, FASTEST) * scene.fps
         return (1..BEATS).map { start + (it * beat).roundToInt().coerceAtLeast(it * 2) }
     }
 }
+
+class MapTiming(val start: Int, val beats: List<Int>)
 
 class MapPictures(val wide: MediaDeclaration, val near: MediaDeclaration, val credit: MediaDeclaration)
 
@@ -89,7 +116,9 @@ private fun swell(start: Float, calm: Float, rising: Float, end: Float, first: F
     Keyframe(end, number(last), "cubicBezier 0.6 0.0 0.85 0.4"),
 )
 
-internal fun Scene.withMovingMap(pictures: MapPictures, start: Int, beats: List<Int>, names: MapNames): Pair<Scene, Long>? {
+internal fun Scene.withMovingMap(pictures: MapPictures, timing: MapTiming, names: MapNames): Pair<Scene, Long>? {
+    val start = timing.start
+    val beats = timing.beats
     val last = beats.last()
     val times = mapOf("startTime" to "${frameStart(start)}", "endTime" to "${frameEnd(last - 1)}")
     fun placed(layer: Layer) = layer.copy(node = layer.node.copy(attrs = layer.node.attrs + times))

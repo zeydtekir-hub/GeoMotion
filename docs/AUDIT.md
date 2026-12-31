@@ -128,7 +128,7 @@ Pfade: `K/` = `shared/kotlin/app/absentmotion/`, `C/` = `shared/cpp/`, `S/` = `i
 | Karten von MapTiler als Ebene (Zusatzwunsch) | in 0.1.1 ergänzt: Ausschnitt wählen, Ort suchen, 6 Stile inkl. eigener Karte, 1080p oder bis 4096 Pixel, eigener Schlüssel im Schlüsselbund | auf dem iPhone testen | M |
 | Eigenes Aussehen mit violetten Akzenten (Zusatzwunsch) | in 0.2.0: eigene Farben, Glaskarten, neue Leisten, Kacheln und Zeichen; Liquid Glass bleibt; in 0.3.0 neuer Aufbau von Startseite und Editor | auf dem iPhone ansehen | M |
 | GeoJSON-Import | fehlt | neu | M |
-| Beat-Fahrt für MapTiler-Karten | in 0.7.0: Zoom heraus über 4 Beats mit Drehung, Sprung je Beat, Wackeln, Unschärfe und Blitz am Schnitt; BPM oder Beat-Markierungen; Reise zwischen zwei Orten fehlt; auf dem iPhone testen | `K/editor/MapMove.kt`, `S/Map/MapScreen.swift` | M |
+| Beat-Fahrt für MapTiler-Karten | in 0.7.0: Zoom heraus über 4 Beats mit Drehung, Sprung je Beat, Wackeln, Unschärfe und Blitz am Schnitt; Takt aus Markierungen, sonst aus der Musik (0.7.1), sonst BPM; Reise zwischen zwei Orten fehlt; auf dem iPhone testen | `K/editor/MapMove.kt`, `S/Map/MapScreen.swift` | M |
 | Historische Karten | in 0.6.0: 59 Jahre (123.000 v. Chr. bis 2012), Auswahl über mehrere Jahre, Verwandlungskette; auf dem iPhone testen | `tools/build_history.py`, `K/editor/MorphActions.kt`, `S/Map/WorldScreen.swift` | M |
 | Morph zwischen beliebigen Formen | in 0.6.0: auch als Kette A → B → C; Farben und offene Linien fehlen; auf dem iPhone testen | `K/editor/ShapeMorph.kt`, `K/model/MorphChain.kt` | XL |
 | Text zu Shape | teilweise: Umrisse in der Engine vorhanden | `C/text.cpp:1306` | M |

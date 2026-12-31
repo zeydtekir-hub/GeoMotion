@@ -32,7 +32,7 @@ jobs:
       - run: python3 tools/test_ipa_check.py
 
   test:
-    needs: ipa
+    needs: scripts
     runs-on: macos-26
     timeout-minutes: 120
     steps:

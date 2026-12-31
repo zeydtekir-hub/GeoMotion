@@ -3966,4 +3966,6 @@
     <string name="map_move_hint">Der Ausschnitt oben ist der Anfang. Danach fährt die Kamera 4 Beats lang heraus, also zoome nah an dein Land. Sehr große Ausschnitte beginnen etwas näher.</string>
     <string name="map_move_layer">Kartenkamera</string>
     <string name="map_detail_layer">Karte, Nahaufnahme</string>
+    <string name="map_move_music">Genau auf dem Beat deiner Musik</string>
+    <string name="map_move_no_music">Füge zuerst deine Musik ein, dann sitzt die Fahrt von selbst auf dem Beat. Ohne Musik gilt dieses Tempo.</string>
 </resources>

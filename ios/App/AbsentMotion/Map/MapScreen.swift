@@ -93,8 +93,9 @@ struct MapScreen: View {
     }
 
     @ViewBuilder private var tempo: some View {
-        if MapHost.shared.followsMarks(state: state) {
-            label(tr(R.map_move_marks), 13, Am.OnDark).lineLimit(1).minimumScaleFactor(0.8).frame(height: 34)
+        let source = MapHost.shared.tempo(state: state)
+        if source != .counted {
+            label(tr(source == .marks ? R.map_move_marks : R.map_move_music), 13, Am.OnDark).lineLimit(1).minimumScaleFactor(0.8).frame(height: 34)
         } else {
             HStack(spacing: 10) {
                 label(tr(R.map_move_tempo, bpm), 13, Am.OnDark, .bold).lineLimit(1).fixedSize()
@@ -103,7 +104,7 @@ struct MapScreen: View {
             }
             .frame(height: 34).padding(.horizontal, 4)
         }
-        label(tr(R.map_move_hint), 12, Am.OnDarkDim).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
+        label(tr(source == .counted ? R.map_move_no_music : R.map_move_hint), 12, Am.OnDarkDim).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
     }
 
     private var shape: (width: Int, height: Int) {

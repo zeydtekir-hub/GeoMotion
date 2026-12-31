@@ -15,10 +15,11 @@ import androidx.compose.ui.graphics.toArgb
 import app.absentmotion.R
 import app.absentmotion.editor.EditorState
 import app.absentmotion.editor.MapPictures
+import app.absentmotion.editor.MapTempo
 import app.absentmotion.editor.addMap
 import app.absentmotion.editor.addMovingMap
 import app.absentmotion.editor.keepCopy
-import app.absentmotion.editor.mapFollowsMarks
+import app.absentmotion.editor.mapTempo
 import app.absentmotion.engine.EngineThread
 import app.absentmotion.ios.IosGalleryAccess
 import app.absentmotion.ios.IosHost
@@ -126,7 +127,7 @@ object EditorCameraHost {
 }
 
 object MapHost {
-    fun followsMarks(state: EditorState): Boolean = state.mapFollowsMarks
+    fun tempo(state: EditorState): MapTempo = state.mapTempo
 
     fun add(state: EditorState, scope: CoroutineScope, maps: List<String>, credit: String, label: String, bpm: Int, done: (Boolean) -> Unit) {
         val context = Desk.context
@@ -136,7 +137,7 @@ object MapHost {
             try {
                 val made = files.mapNotNull { path -> mediaDeclaration(context, Uri.fromFile(File(path)))?.let { state.keepCopy(context, it, always = true) } }
                 if (made.size == files.size && made.all { state.store.inMediaFolder(it.uri) }) {
-                    added = if (made.size == 3) state.addMovingMap(MapPictures(made[0], made[1], made[2]), label, bpm) else state.addMap(made[0], made[1], label)
+                    added = if (made.size == 3) state.addMovingMap(context, MapPictures(made[0], made[1], made[2]), label, bpm) else state.addMap(made[0], made[1], label)
                 }
             } finally {
                 files.forEach { File(it).delete() }

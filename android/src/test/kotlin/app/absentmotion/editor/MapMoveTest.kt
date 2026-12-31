@@ -1,5 +1,6 @@
 package app.absentmotion.editor
 
+import app.absentmotion.audio.BeatHit
 import app.absentmotion.model.Layer
 import app.absentmotion.model.MediaDeclaration
 import app.absentmotion.model.PropRef
@@ -13,6 +14,7 @@ import app.absentmotion.sceneOf
 import app.absentmotion.shapeNode
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -25,7 +27,7 @@ class MapMoveTest {
     private fun pictures(scene: Scene) = MapPictures(picture("file:/wide.jpg", scene.width * 2, scene.height * 2), picture("file:/near.jpg", scene.width * 2, scene.height * 2), picture("file:/credit.png", scene.width, scene.height))
     private fun moving(before: Scene = sceneOf(shapeNode(id = 1)), start: Int = 0, bpm: Int = 87): Triple<Scene, Long, List<Int>> {
         val beats = MapMove.countedBeats(before, start, bpm)
-        val (scene, id) = before.withMovingMap(pictures(before), start, beats, names)!!
+        val (scene, id) = before.withMovingMap(pictures(before), MapTiming(start, beats), names)!!
         return Triple(scene, id, beats)
     }
     private fun Scene.value(layer: Layer, ref: PropRef, frame: Int) = layer.at(frameStart(frame), fps, drawn = true).let { floats(it.element(ref)!!.valueAt(it.t), floatArrayOf(0f, 0f)) }
@@ -100,11 +102,40 @@ class MapMoveTest {
         assertEquals(-turn(a), turn(b), 0.0001f)
     }
 
+    private fun marked(vararg marks: Int) = sceneOf(shapeNode(id = 1)).let { scene -> Scene(scene.node.copy(children = scene.node.children + marks.map { XmlNode("bookmark", mapOf("t" to "$it")) })) }
+
     @Test fun beatMarksSetTheTempo() {
-        val marks = listOf(500, 600, 1000, 1500, 2000, 2500).map { XmlNode("bookmark", mapOf("t" to "$it")) }
-        val scene = sceneOf(shapeNode(id = 1)).let { Scene(it.node.copy(children = it.node.children + marks)) }
-        assertEquals(listOf(500, 1000, 1500, 2000).map(scene::frameAt), MapMove.markedBeats(scene, 0))
-        assertNull(MapMove.markedBeats(scene, scene.frameAt(1500)))
+        val scene = marked(500, 600, 1000, 1500, 2000, 2500)
+        assertEquals(listOf(500, 1000, 1500, 2000).map(scene::frameAt), MapMove.onMarks(scene, 0)!!.beats)
+        assertNull(MapMove.onMarks(scene, scene.frameAt(1500)))
+    }
+
+    @Test fun startJumpsAndCutLandOnTheMusic() {
+        val scene = sceneOf(shapeNode(id = 1))
+        val music = (0..20).map { 130 + it * 690 }
+        val frames = music.map { (it * scene.fps / 1000.0).roundToInt() }
+        for (at in 1..scene.frameAt(9000)) {
+            val timing = MapMove.onBeats(scene, at, music)!!
+            assertTrue("$at", timing.start in frames)
+            val first = frames.indexOf(timing.start)
+            assertEquals(frames.subList(first + 1, first + 5), timing.beats)
+        }
+        val chained = MapMove.onBeats(scene, MapMove.onBeats(scene, frames[2], music)!!.beats.last(), music)!!
+        assertEquals(frames[6], chained.start)
+    }
+
+    @Test fun theMoveGoesOnWhenTheMusicEnds() {
+        val scene = sceneOf(shapeNode(id = 1))
+        val timing = MapMove.onBeats(scene, scene.frameAt(1000), listOf(0, 500, 1000, 1500))!!
+        assertEquals(listOf(1500, 2000, 2500, 3000).map(scene::frameAt), timing.beats)
+        assertNull(MapMove.onBeats(scene, 0, emptyList()))
+    }
+
+    @Test fun veryFastMusicUsesTheStrongerHalfOfTheBeats() {
+        val hits = (0..15).map { BeatHit(it * 345.0, if (it % 2 == 1) 1f else 0.4f) }
+        assertEquals(hits.filterIndexed { i, _ -> i % 2 == 1 }.map { it.atMs }, MapMove.calmed(hits))
+        val calm = (0..15).map { BeatHit(it * 500.0, 1f) }
+        assertEquals(calm.map { it.atMs }, MapMove.calmed(calm))
     }
 
     @Test fun everyTempoGivesAscendingBeats() {
@@ -112,7 +143,7 @@ class MapMoveTest {
         for (bpm in MapMove.SLOWEST..MapMove.FASTEST) {
             val beats = MapMove.countedBeats(scene, 7, bpm)
             assertEquals(beats.sorted().distinct(), beats)
-            assertTrue(scene.withMovingMap(pictures(scene), 7, beats, names) != null)
+            assertTrue(scene.withMovingMap(pictures(scene), MapTiming(7, beats), names) != null)
         }
     }
 }
