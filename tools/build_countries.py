@@ -9,6 +9,7 @@ OUT = os.path.join(HERE, "..", "shared", "assets", "geo")
 UNIT = 10000
 KEEP = 0.0015
 SOLID = 63
+TINY = 0.004
 TONGUES = ("de", "en", "tr", "ar")
 CALLED = {
     "CZ": {"de": "Tschechien", "en": "Czechia"},
@@ -146,6 +147,11 @@ def packed(ring, keep=KEEP):
     return out if len(out) > 2 else packed(ring, 0) if keep else []
 
 
+def boxed(points):
+    x, y = sum(p[0] for p in points) / len(points), sum(p[1] for p in points) / len(points)
+    return [(x + dx * TINY, y + dy * TINY, 999.0) for dx, dy in ((-1, -1), (-1, 1), (1, 1), (1, -1))]
+
+
 def varint(value):
     value = value * 2 if value >= 0 else -value * 2 - 1
     out = bytearray()
@@ -170,12 +176,15 @@ def main(atlas, codes):
         name, number = shape["properties"]["name"], shape.get("id")
         code = iso.get(number) or ("XK" if name == "Kosovo" else "")
         entry = found.setdefault(code or name, {"code": code, "long": long.get(number, "XKX" if code == "XK" else ""), "name": name, "rings": []})
+        before = len(entry["rings"])
         for polygon in [shape["arcs"]] if shape["type"] == "Polygon" else shape["arcs"]:
             for indexes in polygon:
                 for part in split(ring_of(arcs, marks, indexes)):
                     ring = packed(part)
                     if ring:
                         entry["rings"].append(ring)
+        if len(entry["rings"]) == before:
+            entry["rings"].append(packed(boxed([p for polygon in ([shape["arcs"]] if shape["type"] == "Polygon" else shape["arcs"]) for indexes in polygon for p in ring_of(arcs, marks, indexes)])))
     rows, body = [], bytearray()
     for entry in sorted(found.values(), key=lambda e: e["name"]):
         def called(tongue):
