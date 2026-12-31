@@ -53,7 +53,7 @@ final class VectorTests: XCTestCase {
     func testThePointToolsFitTheScreen() async throws {
         let (editor, id) = try await open()
         editor.selectedId = KotlinLong(value: 1)
-        editor.panel = .borderShadow
+        editor.panel = .bordershadow
         try await photograph("vector-stroke")
         editor.panel = .tools
         editor.requestPoints(enter: true)
