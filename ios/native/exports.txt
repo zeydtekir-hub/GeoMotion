@@ -7,5 +7,3 @@ _Java_app_absentmotion_media_FaceDetector_*
 _Java_app_absentmotion_media_MotionTracker_*
 _Java_app_absentmotion_media_ObjectTracker_*
 _tool_run
-_am_call
-_am_free
