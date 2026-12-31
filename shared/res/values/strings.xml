@@ -4013,4 +4013,7 @@
     <string name="flag_choose">Choose the flag for %1$s</string>
     <string name="flag_note">The flag becomes its own layer, cut to this shape. Drag, scale or turn it in the preview.</string>
     <string name="world_flags">Fill with flags</string>
+    <string name="map_3d">3D Map</string>
+    <string name="map_3d_done">3D map ready. Drag the camera keyframes wherever you like.</string>
+    <string name="map_3d_short">The layer is too short here. Move the playhead further back or make the layer longer.</string>
 </resources>

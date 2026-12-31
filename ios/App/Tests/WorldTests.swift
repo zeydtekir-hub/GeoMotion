@@ -41,6 +41,36 @@ final class WorldTests: XCTestCase {
         try await app.close()
     }
 
+    func testOneTapTurnsTheWorldIntoA3dMap() async throws {
+        let atlas = try await WorldHost.shared.atlas(year: 0)
+        let picked = try ["AT", "TR"].map { code in try XCTUnwrap(atlas.countries.first { $0.code == code }) }
+        let wish = WorldWish(projection: 0, look: 0, picked: picked, left: 0, top: 0, part: 1, morph: false, flags: [])
+        let id = try await WorldHost.shared.create(app: app, atlas: atlas, wish: wish, width: 2560, height: 1440)
+        let made = try XCTUnwrap(id)
+        defer { app.store.delete(id: made, aiDir: nil, keep: false) }
+        try await app.open(id: made)
+        let editor = try XCTUnwrap(app.editor), screen = EditorHost(state: editor)
+        editor.frame = 0
+        let turkey = try XCTUnwrap(editor.scene.layers.last)
+        editor.selectedId = KotlinLong(value: turkey.id)
+        let host = LayerToolsHost(state: editor, scope: screen.scope, properties: {}, cameraMoves: {}, captions: {}, combine: {}, morph: {}, flag: {})
+        let tile = try XCTUnwrap(host.more(layer: turkey).first { $0.tool.label == R.map_3d })
+        tile.onClick()
+        for _ in 0..<100 where editor.scene.layers.count < 6 { try await Task.sleep(for: .milliseconds(50)) }
+        XCTAssertEqual(editor.scene.layers.count, 6)
+        let camera = try XCTUnwrap(editor.selectedLayer)
+        XCTAssertEqual(camera.kind, "camera")
+        XCTAssertTrue(host.rows(layer: camera).flatMap { $0 }.contains { $0.tool.label == R.map_3d })
+        try await photograph(world: "tilt-screen")
+        for frame in [0, 36, 37, 74, 144] {
+            editor.frame = Int32(frame)
+            try await photograph(world: "tilt-\(frame)")
+        }
+        editor.undo()
+        XCTAssertEqual(editor.scene.layers.count, 4)
+        try await app.close()
+    }
+
     func testTwoCountriesCanBecomeOneThatChanges() async throws {
         let atlas = try await WorldHost.shared.atlas(year: 0)
         let picked = try ["AT", "TR"].map { code in try XCTUnwrap(atlas.countries.first { $0.code == code }) }

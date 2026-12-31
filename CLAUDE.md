@@ -5,7 +5,7 @@ Fork von AbsentMotion 6.1.1 (Commit `fc2979a24`, Apache-2.0): Motion-Graphics- u
 ## Arbeitsweise
 
 - Phasen 0–8 nacheinander (Liste in `docs/AUDIT.md`). Nach jeder Phase: Tests ausführen, IPA bauen, committen, kurz berichten und **auf das OK des Nutzers warten**.
-- Aktueller Stand: Phase 0 bestätigt. Phase 1 als IPA 0.1.0 gebaut, 32 iPhone-Tests grün; offen ist der Test auf dem iPhone. Phase 2 erst nach dem OK des Nutzers. Dazwischen auf Wunsch: Karten von MapTiler (0.1.1, `ios/App/AbsentMotion/Map`) und eigenes violettes Aussehen (0.2.0) mit neuem Aufbau (0.3.0), Weltkarte mit Ländern in QHD (0.4.0), bessere Vektor-Werkzeuge (0.5.0, nicht einzeln erschienen), historische Karten (0.6.0), Beat-Fahrt für MapTiler-Karten (0.7.0, seit 0.7.1 von selbst auf den Beats der Musik), Flaggen in Ländern (0.8.0).
+- Aktueller Stand: Phase 0 bestätigt. Phase 1 als IPA 0.1.0 gebaut, 32 iPhone-Tests grün; offen ist der Test auf dem iPhone. Phase 2 erst nach dem OK des Nutzers. Dazwischen auf Wunsch: Karten von MapTiler (0.1.1, `ios/App/AbsentMotion/Map`) und eigenes violettes Aussehen (0.2.0) mit neuem Aufbau (0.3.0), Weltkarte mit Ländern in QHD (0.4.0), bessere Vektor-Werkzeuge (0.5.0, nicht einzeln erschienen), historische Karten (0.6.0), Beat-Fahrt für MapTiler-Karten (0.7.0, seit 0.7.1 von selbst auf den Beats der Musik), Flaggen in Ländern (0.8.0), 3D-Karte mit einem Tipp (0.9.0).
 - Nichts neu bauen, was schon gut funktioniert.
 - Der Nutzer hat keinen Mac und kein Xcode: nie Anweisungen dafür geben. Build-Fehler selbst im Log lesen und beheben.
 - Eine einzige App und IPA mit allen Funktionen, keine Varianten. Bundle-ID nie ändern.
@@ -32,6 +32,7 @@ Fork von AbsentMotion 6.1.1 (Commit `fc2979a24`, Apache-2.0): Motion-Graphics- u
 - Historische Karten: `shared/assets/geo/history/<Jahr>.bin/.tsv` (erzeugt von `tools/build_history.py`, Namen in `tools/history_names.tsv`, GPL-3.0). Jahr 0 = heute. Gebiete überlappen sich, deshalb füllt die Weltebene dort mit `nonzero`.
 - Flaggen: `shared/assets/geo/flags` (erzeugt von `tools/build_flags.py`: Liste, Bilder, Regeln Name/Jahr → Flagge). Eine Flagge ist eine Bildebene mit `clippingMask`, `parent` = Land und `flag="true"` (`editor/FlagActions.kt`); beim Morph wandert sie mit und blendet in die nächste über. Oberfläche `Map/FlagSheet.swift`. Flagge des Deutschen Reichs 1933–1945 bewusst nicht enthalten.
 - Beat-Fahrt: `editor/MapMove.kt` (Nullobjekt „Kartenkamera“, daran weite Karte und Nahaufnahme; Maße und Reichweite nur dort), Ausschnitte in `MapScreen.stages`.
+- 3D-Karte: `editor/MapTilt.kt` legt Keyframes auf die Kamera (herauszoomen auf den Beats, Drehung) und darüber eine Einstellungsebene (`map3d="tilt"`) mit `absent.backdrop` und `absent.flip`; Maße nur dort. Die gekippte Fläche muss das Bild füllen, sonst schaut die flache Karte hervor (`MapTiltTest`). Oberfläche: Kachel bei Kamera, Formen und Bildern sowie Auswahl in `MapScreen`.
 - Eine Kurve steht am **späteren** Keyframe. Kurven: `model/CurveText.kt`, `model/CurveSpeed.kt`, `editor/CurveClipboard.kt`, `editor/KeyChoice.kt`.
 
 ## Befehle

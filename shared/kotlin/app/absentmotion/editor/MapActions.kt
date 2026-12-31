@@ -2,6 +2,7 @@ package app.absentmotion.editor
 
 import app.absentmotion.R
 import app.absentmotion.audio.soundUri
+import app.absentmotion.effects.EffectCatalog
 import app.absentmotion.i18n.AppText
 import app.absentmotion.model.Layer
 import app.absentmotion.model.MediaDeclaration
@@ -22,14 +23,33 @@ fun EditorState.addMap(map: MediaDeclaration, credit: MediaDeclaration, label: S
 }
 
 suspend fun EditorState.addMovingMap(context: Context, pictures: MapPictures, label: String, bpm: Int): Boolean {
-    val timing = mapTiming(context, bpm)
+    val timing = mapTiming(context, landingFrame(), bpm)
     val names = MapNames(label, AppText.get(R.string.map_detail_layer), AppText.get(R.string.map_credit_layer), AppText.get(R.string.map_move_layer))
     return show(scene.withMovingMap(pictures, timing, names), timing.start)
 }
 
-private suspend fun EditorState.mapTiming(context: Context, bpm: Int): MapTiming {
-    val at = landingFrame()
-    return MapMove.onMarks(scene, at) ?: scene.musicAt(at)?.let { MapMove.onBeats(scene, at, heardBeats(context, it)) } ?: MapMove.counted(scene, at, bpm)
+private suspend fun EditorState.mapTiming(context: Context, at: Int, bpm: Int): MapTiming =
+    MapMove.onMarks(scene, at) ?: scene.musicAt(at)?.let { MapMove.onBeats(scene, at, heardBeats(context, it)) } ?: MapMove.counted(scene, at, bpm)
+
+private fun EditorState.tiltEffects(): TiltEffects? {
+    val catalog = EffectCatalog.read(settings.context)
+    return TiltEffects((catalog.find("absent.backdrop") ?: return null).instance(), (catalog.find("absent.flip") ?: return null).instance())
+}
+
+private fun tiltNames() = TiltNames(AppText.get(R.string.model_layer_camera), AppText.get(R.string.map_3d), AppText.get(R.string.map_credit_layer))
+
+suspend fun EditorState.addFlyingMap(context: Context, maps: List<MediaDeclaration>, credit: MediaDeclaration, label: String, bpm: Int): Boolean {
+    val timing = mapTiming(context, landingFrame(), bpm)
+    val made = scene.withFlyingMap(TiltPictures(maps, credit), timing, tiltEffects() ?: return false, tiltNames(), label, AppText.get(R.string.map_detail_layer), settings.defaultLayerDuration)
+    return show(made, timing.start)
+}
+
+suspend fun EditorState.add3dMap(context: Context): Boolean {
+    if (inGroup) return false
+    playing = false
+    val chosen = selectedId
+    val timing = mapTiming(context, frame, MapTilt.BPM)
+    return show(scene.with3dMap(chosen, timing, tiltEffects() ?: return false, tiltNames()), timing.start)
 }
 
 private suspend fun EditorState.heardBeats(context: Context, music: Layer): List<Int> = try {

@@ -11,6 +11,18 @@ struct MapStyle: Identifiable, Hashable {
     ]
 }
 
+enum MapWay: Int, CaseIterable {
+    case beat, tilted, still
+
+    var name: Int32 {
+        switch self {
+        case .beat: R.map_move_beat
+        case .tilted: R.map_3d
+        case .still: R.map_move_none
+        }
+    }
+}
+
 struct MapScreen: View {
     let state: EditorState
     @Environment(\.editorScope) private var scope
@@ -23,7 +35,8 @@ struct MapScreen: View {
     @State private var query = ""
     @State private var places: [MapPlace] = []
     @State private var picked: MapPlace?
-    @AppStorage("map.moves") private var moves = true
+    @AppStorage("map.way") private var way = MapWay.beat
+    private var moves: Bool { way != .still }
     @AppStorage("map.bpm") private var bpm = Int(MapMove.shared.BPM)
     @State private var quality = MapQuality.quad
     @State private var progress: Double?
@@ -74,9 +87,9 @@ struct MapScreen: View {
                 if !places.isEmpty { results }
             }
             chips(styles, active: { $0.id == style }, name: { tr($0.name) }) { style = $0.id; notice = nil }
-            chips([true, false], active: { $0 == moves }, name: { tr($0 ? R.map_move_beat : R.map_move_none) }) { on in
-                moves = on
-                if on { stage.leaveWorld() }
+            chips(MapWay.allCases, active: { $0 == way }, name: { tr($0.name) }) { chosen in
+                way = chosen
+                if moves { stage.leaveWorld() }
             }
             if moves { tempo } else { chips(MapQuality.allCases, active: { $0 == quality }, name: { tr($0.name) }) { quality = $0 } }
             if let notice { label(tr(notice), 13, Am.Accent).multilineTextAlignment(.center) }
@@ -175,11 +188,22 @@ struct MapScreen: View {
         return [first.grown(wide), first.grown(near)]
     }
 
+    static func flight(of area: MapArea) -> [MapArea] {
+        let reaches = MapTilt.shared.REACHES.map { $0.doubleValue / Double(MapTilt.shared.start) }
+        let first = area.beginning(reach: reaches[0])
+        return reaches.map { first.grown($0) }
+    }
+
     private func add(_ service: MapService) {
         guard let area = stage.area, let scope else { return }
         let sceneSize = (width: Int(state.scene.width), height: Int(state.scene.height)), map = style, tempo = Int32(bpm)
         let size = MapPlan.size(sceneWidth: shape.width, sceneHeight: shape.height, quality: moves ? .zoom : quality)
-        let plans = (moves ? Self.stages(of: area, sceneWidth: sceneSize.width, sceneHeight: sceneSize.height) : [area]).map { MapPlan(area: $0, width: size.width, height: size.height) }
+        let areas = switch way {
+        case .beat: Self.stages(of: area, sceneWidth: sceneSize.width, sceneHeight: sceneSize.height)
+        case .tilted: Self.flight(of: area)
+        case .still: [area]
+        }
+        let plans = areas.map { MapPlan(area: $0, width: size.width, height: size.height) }
         let title = tr(R.map_title)
         progress = 0
         notice = nil

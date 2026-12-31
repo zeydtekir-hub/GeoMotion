@@ -175,6 +175,39 @@ ALIAS = {'Congo': 'cg', 'Ivory Coast': 'ci', 'Swaziland': 'sz', 'Gambia, The': '
          'Korea, Republic of': 'kr', 'Tanzania, United Republic of': 'tz', 'Turkey': 'tr', 'Republic of Turkey': 'tr', 'Byelarus': 'by', 'Czech Republic': 'cz', 'Macedonia': 'mk',
          'French Guiana': 'fr', 'Guadeloupe': 'fr', 'Martinique': 'fr', 'Saint Barthelemy': 'fr', 'Wallis and Futuna Islands': 'fr', 'Zaire': 'cd', 'West Germany': 'de'}
 
+COMMONS = {
+    'austria-hungary': ('Österreich-Ungarn', 'Austria-Hungary', 'Avusturya-Macaristan', 'النمسا-المجر'),
+    'brazil-1870': ('Kaiserreich Brasilien', 'Empire of Brazil', 'Brezilya İmparatorluğu', 'إمبراطورية البرازيل'),
+    'canada-1868': ('Kanada (1868)', 'Canada (1868)', 'Kanada (1868)', 'كندا (1868)'),
+    'canada-1921': ('Kanada (1921)', 'Canada (1921)', 'Kanada (1921)', 'كندا (1921)'),
+    'canada-1957': ('Kanada (1957)', 'Canada (1957)', 'Kanada (1957)', 'كندا (1957)'),
+    'qing': ('Qing-Reich', 'Qing Empire', 'Çing İmparatorluğu', 'إمبراطورية تشينغ'),
+    'gdr': ('DDR', 'East Germany', 'Doğu Almanya', 'ألمانيا الشرقية'),
+    'hawaii': ('Hawaii', 'Hawaii', 'Hawaii', 'هاواي'),
+    'venice': ('Republik Venedig', 'Republic of Venice', 'Venedik Cumhuriyeti', 'جمهورية البندقية'),
+    'portugal-1830': ('Portugal (1830)', 'Portugal (1830)', 'Portekiz (1830)', 'البرتغال (1830)'),
+    'portugal-1521': ('Portugal (1521)', 'Portugal (1521)', 'Portekiz (1521)', 'البرتغال (1521)'),
+    'portugal-1640': ('Portugal (1640)', 'Portugal (1640)', 'Portekiz (1640)', 'البرتغال (1640)'),
+    'siam-1855': ('Siam (1855)', 'Siam (1855)', 'Siyam (1855)', 'سيام (1855)'),
+    'tibet': ('Tibet', 'Tibet', 'Tibet', 'التبت'),
+    'iran-1933': ('Iran (1933)', 'Iran (1933)', 'İran (1933)', 'إيران (1933)'),
+    'persia-1907': ('Persien (1907)', 'Persia (1907)', 'İran (1907)', 'بلاد فارس (1907)'),
+    'south-africa-1928': ('Südafrika (1928)', 'South Africa (1928)', 'Güney Afrika (1928)', 'جنوب أفريقيا (1928)'),
+    'afghanistan-1931': ('Afghanistan (1931)', 'Afghanistan (1931)', 'Afganistan (1931)', 'أفغانستان (1931)'),
+    'hungary-1915': ('Königreich Ungarn', 'Kingdom of Hungary', 'Macaristan Krallığı', 'مملكة المجر'),
+    'iraq-1959': ('Irak (1959)', 'Iraq (1959)', 'Irak (1959)', 'العراق (1959)'),
+    'korea-1899': ('Kaiserreich Korea', 'Korean Empire', 'Kore İmparatorluğu', 'الإمبراطورية الكورية'),
+    'two-sicilies': ('Beide Sizilien', 'Two Sicilies', 'İki Sicilya', 'الصقليتان'),
+    'zanzibar': ('Sultanat Sansibar', 'Sultanate of Zanzibar', 'Zanzibar Sultanlığı', 'سلطنة زنجبار'),
+    'uar': ('Syrien (1980) / Vereinigte Arabische Republik', 'Syria (1980) / United Arab Republic', 'Suriye (1980) / Birleşik Arap Cumhuriyeti', 'سوريا (1980) / الجمهورية العربية المتحدة'),
+    'golden-horde': ('Goldene Horde', 'Golden Horde', 'Altın Orda', 'القبيلة الذهبية'),
+    'safavid': ('Safawidenreich', 'Safavid Empire', 'Safevî Devleti', 'الدولة الصفوية'),
+    'egypt-1882': ('Ägypten (1882)', 'Egypt (1882)', 'Mısır (1882)', 'مصر (1882)'),
+    'maratha': ('Maratha-Reich', 'Maratha Empire', 'Maratha İmparatorluğu', 'إمبراطورية المراثا'),
+    'morocco-1666': ('Marokko (1666)', 'Morocco (1666)', 'Fas (1666)', 'المغرب (1666)'),
+    'muscat': ('Maskat und Oman', 'Muscat and Oman', 'Maskat ve Umman', 'مسقط وعُمان'),
+}
+
 SPAN = {
     'France': [(1400, 1799, 'france-lilies'), (1800, 1814, 'fr'), (1815, 1830, 'france-1814'), (1831, LAST, 'fr')],
     'New France': [(1600, 1715, 'france-lilies')], 'Saint-Domingue': [(1700, 1783, 'france-lilies')],
@@ -186,7 +219,7 @@ SPAN = {
     'German Empire': [(1871, 1918, 'german-empire')], 'North German Confederation': [(1867, 1871, 'german-empire')],
     'Germany': [(1871, 1918, 'german-empire'), (1919, 1932, 'de'), (1990, LAST, 'de')], 'West Germany': [(1949, 1990, 'de')],
     'Prussia': [(1800, 1815, 'prussia')], 'East Prussia': [(1920, 1932, 'prussia')], 'Bavaria': [(1800, 1871, 'bavaria')], 'Saxony': [(1815, 1871, 'saxony')], 'Hanover': [(1783, 1815, 'hanover')],
-    'Austrian Empire': [(1783, 1867, 'habsburg')], 'Austria Hungary': [(1867, 1918, 'habsburg')], 'Austro-Hungarian Empire': [(1867, 1918, 'habsburg')],
+    'Austrian Empire': [(1783, 1867, 'habsburg')], 'Austria Hungary': [(1867, 1918, 'austria-hungary')], 'Austro-Hungarian Empire': [(1867, 1918, 'austria-hungary')],
     'Austria': [(1920, 1930, 'at'), (1945, LAST, 'at')],
     'Russian Empire': [(1705, 1857, 'ru'), (1858, 1895, 'russia-1858'), (1896, 1917, 'ru')], 'Tsardom of Muscovy': [(1700, 1721, 'ru')], 'Russia': [(1991, LAST, 'ru')],
     'USSR': [(1923, 1991, 'ussr')], 'Italy': [(1861, 1945, 'italy-1861'), (1946, LAST, 'it')], 'Kingdom of Italy': [(1861, 1945, 'italy-1861')],
@@ -194,14 +227,25 @@ SPAN = {
     'Spain': [(1506, 1715, 'burgundy'), (1785, 1930, 'spain-civil'), (1931, 1938, 'spain-1931'), (1939, 1977, 'spain-civil'), (1981, LAST, 'es')],
     'Viceroyalty of New Spain': [(1530, 1815, 'burgundy')], 'Viceroyalty of Peru': [(1542, 1815, 'burgundy')], 'Viceroyalty of New Granada': [(1717, 1815, 'burgundy')],
     'Habsburg Netherlands': [(1530, 1600, 'burgundy')], 'Dutch Republic': [(1570, 1649, 'prince'), (1650, 1795, 'nl')], 'Netherlands': [(1650, LAST, 'nl')],
-    'Portugal': [(1911, LAST, 'pt')], 'Swiss Confederation': [(1400, 1800, 'ch')], 'Switzerland': [(1815, LAST, 'ch')],
+    'Portugal': [(1521, 1578, 'portugal-1521'), (1640, 1706, 'portugal-1640'), (1830, 1910, 'portugal-1830'), (1911, LAST, 'pt')],
+    'Kingdom of Brazil': [(1870, 1889, 'brazil-1870')], 'Canada': [(1868, 1920, 'canada-1868'), (1921, 1956, 'canada-1921'), (1957, 1964, 'canada-1957'), (1965, LAST, 'ca')],
+    'Manchu Empire': [(1889, 1911, 'qing')], 'East Germany': [(1959, 1990, 'gdr')], 'Kingdom of Hawaii': [(1845, 1900, 'hawaii')], 'Venice': [(1650, 1797, 'venice')],
+    'Tibet': [(1916, 1950, 'tibet')], 'Persia': [(1907, 1924, 'persia-1907')], 'Iran': [(1907, 1932, 'persia-1907'), (1933, 1963, 'iran-1933'), (1980, LAST, 'ir')],
+    'Union of South Africa': [(1928, 1961, 'south-africa-1928')], 'South Africa': [(1928, 1993, 'south-africa-1928'), (1994, LAST, 'za')],
+    'Afghanistan': [(1931, 1973, 'afghanistan-1931'), (2004, LAST, 'af')], 'Hungary': [(1919, 1945, 'hungary-1915'), (1957, LAST, 'hu')], 'Iraq': [(1959, 1963, 'iraq-1959'), (2008, LAST, 'iq')],
+    'Korea': [(1899, 1910, 'korea-1899')], 'Mexico': [(1968, LAST, 'mx')], 'Kingdom of the Two Sicilies': [(1815, 1860, 'two-sicilies')],
+    'Sultanate of Zanzibar': [(1861, 1963, 'zanzibar')], 'Sultinate of Zanzibar': [(1861, 1963, 'zanzibar')],
+    'Syria': [(1958, 1960, 'uar'), (1980, 2012, 'uar')], 'Khanate of the Golden Horde': [(1300, 1300, 'golden-horde')], 'Safavid Empire': [(1576, 1732, 'safavid')],
+    'Maratha': [(1674, 1818, 'maratha')], 'Maratha Confederacy': [(1674, 1818, 'maratha')], 'Morocco': [(1666, 1914, 'morocco-1666'), (1915, LAST, 'ma')],
+    'Oman': [(1800, 1969, 'muscat'), (1995, LAST, 'om')], 'Muscat and Oman': [(1800, 1969, 'muscat')],
+    'Swiss Confederation': [(1400, 1800, 'ch')], 'Switzerland': [(1815, LAST, 'ch')],
     'Denmark-Norway': [(1400, 1814, 'dk')], 'Kalmar Union': [(1397, 1523, 'kalmar')], 'Teutonic Knights': [(1200, 1525, 'teutonic')], 'Papal States': [(1808, 1870, 'papal-1808')],
     'Greece': [(1822, 1977, 'greece-1822'), (1978, LAST, 'gr')], 'Yugoslavia': [(1918, 1940, 'yugoslavia-1918'), (1945, 1991, 'yugoslavia-1946')],
     'Serbia': [(1871, 1918, 'serbia-civil'), (2010, LAST, 'rs')], 'Czechoslovakia': [(1920, 1992, 'cz')],
     'China': [(1912, 1928, 'china-1912'), (1929, 1948, 'tw'), (1949, LAST, 'cn')], 'Taiwan': [(1945, LAST, 'tw')],
     'Imperial Japan': [(1870, 1945, 'jp')], 'Empire of Japan': [(1870, 1945, 'jp')], 'Japan': [(1870, LAST, 'jp')], 'Japan (USA)': [(1945, 1945, 'jp')],
-    'Siam': [(1917, 1939, 'th')], 'Rattanakosin Kingdom': [(1917, 1939, 'th')], 'Transvaal': [(1857, 1902, 'transvaal')], 'Orange Free State': [(1857, 1902, 'orange-free-state')],
-    'Belgian Congo': [(1908, 1960, 'belgian-congo')], 'Egypt': [(1922, 1957, 'egypt-1922'), (1984, LAST, 'eg')], 'Libya': [(1977, 2010, 'libya-1977'), (2011, LAST, 'ly'), (1951, 1968, 'ly')],
+    'Siam': [(1917, 1939, 'th')], 'Rattanakosin Kingdom': [(1855, 1916, 'siam-1855'), (1917, 1939, 'th')], 'Transvaal': [(1857, 1902, 'transvaal')], 'Orange Free State': [(1857, 1902, 'orange-free-state')],
+    'Belgian Congo': [(1908, 1960, 'belgian-congo')], 'Egypt': [(1882, 1913, 'egypt-1882'), (1922, 1957, 'egypt-1922'), (1958, 1971, 'uar'), (1984, LAST, 'eg')], 'Libya': [(1977, 2010, 'libya-1977'), (2011, LAST, 'ly'), (1951, 1968, 'ly')],
     'Ethiopia': [(1897, 1995, 'ethiopia-plain'), (1996, LAST, 'et')],
 }
 
@@ -246,19 +290,20 @@ const { chromium } = require('playwright'); const fs = require('fs');
     for (let job; (job = jobs.pop());) {
       const data = 'data:image/svg+xml;base64,' + fs.readFileSync(job[0]).toString('base64');
       await page.setContent('<style>*{margin:0}img{width:100vw;height:100vh;display:block}</style><img src="' + data + '">');
-      await page.evaluate(() => document.images[0].decode());
+      const ratio = await page.evaluate(async () => { const image = document.images[0]; await image.decode(); return image.naturalHeight / image.naturalWidth; });
+      await page.setViewportSize({ width: %d, height: job[2] ? Math.round(%d * ratio) : %d });
       await page.screenshot({ path: job[1] });
     } };
   await Promise.all([1, 2, 3, 4].map(next));
   await browser.close();
-})();''' % (WIDTH, HEIGHT)
+})();''' % (WIDTH, HEIGHT, WIDTH, WIDTH, HEIGHT)
     with tempfile.TemporaryDirectory() as folder:
         (Path(folder) / 'run.js').write_text(script)
         (Path(folder) / 'jobs.json').write_text(json.dumps(jobs))
         subprocess.run(['node', f'{folder}/run.js', f'{folder}/jobs.json'], check=True)
 
 
-def main(package):
+def main(package, commons):
     from PIL import Image
     codes, listed = {}, []
     shapes = Path(package) / 'flags/4x3'
@@ -277,12 +322,15 @@ def main(package):
         for key, names in EXTRA.items():
             listed.append([key, *names])
             jobs.append([str(shapes / f'{key}.svg'), f'{folder}/{key}.png'])
+        for key, names in COMMONS.items():
+            listed.append([key, *names])
+            jobs.append([f'{commons}/{key}.svg', f'{folder}/{key}.png', True])
         for key, (draw, *names) in DRAWN.items():
             (Path(folder) / f'{key}.svg').write_text(svg(draw()))
             listed.append([key, *names])
             jobs.append([f'{folder}/{key}.svg', f'{folder}/{key}.png'])
         render(jobs)
-        for _, picture in jobs:
+        for picture in (job[1] for job in jobs):
             image = Image.open(picture).convert('RGB').quantize(128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
             image.save(OUT / Path(picture).name, optimize=True)
     (OUT / 'list.tsv').write_text(''.join('\t'.join(row) + '\n' for row in listed))
@@ -311,4 +359,4 @@ def main(package):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    main(*sys.argv[1:3])

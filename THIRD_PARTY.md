@@ -67,7 +67,40 @@ Icon (`ios/icon.py`), Webtexturen und Paketbilder sind selbst erzeugt. Keine neu
 | [historical-basemaps](https://github.com/aourednik/historical-basemaps), André Ourednik und Mitwirkende, Commit `2bc211e` vom 1.12.2026 | GPL-3.0 | 59 Weltkarten von 123.000 v. Chr. bis 2012 in `shared/assets/geo/history`; geändert: gleichnamige Gebiete vereint, vereinfacht, Namen übersetzt (`tools/history_names.tsv`), fehlende Namen für Schweiz und Taiwan ergänzt |
 | [flag-icons](https://github.com/lipis/flag-icons) 7.10.0, Panayiotis Lipiridis | MIT | moderne Flaggen in `shared/assets/geo/flags`, in PNG umgewandelt |
 
-Die historischen Flaggen in `shared/assets/geo/flags` sind selbst gezeichnet (`tools/build_flags.py`, dort `DRAWN`); teils vereinfacht ohne Wappen. Erzeugt mit `python3 tools/build_flags.py <flag-icons>` (braucht Playwright und Pillow, nur beim Erzeugen).
+Die historischen Flaggen in `shared/assets/geo/flags` sind selbst gezeichnet (`tools/build_flags.py`, dort `DRAWN`; teils vereinfacht ohne Wappen) oder gemeinfreie Dateien von Wikimedia Commons (dort `COMMONS`), in PNG umgewandelt. Erzeugt mit `python3 tools/build_flags.py <flag-icons> <Ordner mit den Dateien von Commons als Schlüssel.svg>` (braucht Playwright und Pillow, nur beim Erzeugen).
+
+| Flagge | Datei auf commons.wikimedia.org | Lizenz laut Commons |
+|---|---|---|
+| `austria-hungary` | Ensign of Austro-Hungarian civil fleet (1869-1918).svg | Public domain |
+| `brazil-1870` | Flag of Brazil (1870–1889).svg | Public domain |
+| `canada-1868` | Flag of Canada (1868–1921).svg | Public domain |
+| `canada-1921` | Flag of Canada (1921–1957).svg | Public domain |
+| `canada-1957` | Flag of Canada (1957–1965).svg | Public domain |
+| `qing` | Flag of China (1889–1912).svg | Public domain |
+| `gdr` | Flag of East Germany.svg | Public domain |
+| `hawaii` | Flag of Hawaii.svg | Public domain |
+| `venice` | Flag of Most Serene Republic of Venice.svg | Public domain |
+| `portugal-1830` | Flag of Portugal (1830–1910).svg | Public domain |
+| `portugal-1521` | Flag of Portugal (1521).svg | Public domain |
+| `portugal-1640` | Flag of Portugal (1640).svg | Public domain |
+| `siam-1855` | Flag of Siam (1855).svg | Public domain |
+| `tibet` | Flag of Tibet.svg | Public domain |
+| `iran-1933` | State flag of Iran (1933–1964).svg | Public domain |
+| `persia-1907` | State flag of Persia (1907–1933).svg | Public domain |
+| `south-africa-1928` | Flag of South Africa (1928–1994, dark colors).svg | Public domain |
+| `afghanistan-1931` | Flag of Afghanistan (1931–1973).svg | Public domain |
+| `hungary-1915` | Flag of Hungary (1915-1918, 1919-1946).svg | Public domain |
+| `iraq-1959` | Flag of Iraq (1959–1963).svg | Public domain |
+| `korea-1899` | Flag of Korea (1899).svg | Public domain |
+| `two-sicilies` | Flag of the Kingdom of the Two Sicilies (1816).svg | Public domain |
+| `zanzibar` | Flag of the Sultanate of Zanzibar.svg | Public domain |
+| `uar` | Flag of the United Arab Republic (1958–1971), Flag of Syria (1980–2024).svg | Public domain |
+| `golden-horde` | Golden Horde flag 1339.svg | CC0 |
+| `safavid` | Safavid Flag.svg | Public domain |
+| `egypt-1882` | Flag of Egypt (1882–1922).svg | Public domain |
+| `maratha` | Flag of the Maratha Empire.svg | Public domain |
+| `morocco-1666` | Flag of Morocco (1666–1915).svg | Public domain |
+| `muscat` | Flag of Muscat.svg | Public domain |
 
 Historische Karten erzeugt mit `python3 -I tools/build_history.py <historical-basemaps> <i18n-iso-countries>` (braucht `shapely`, nur beim Erzeugen). Die Daten stehen unter GPL-3.0, der Lizenztext liegt in `shared/assets/licenses.txt`. Wer die App weitergibt, muss den Quelltext mit anbieten; das öffentliche Repo erfüllt das. Mit den Regeln des App Store verträgt sich die GPL nicht.
 

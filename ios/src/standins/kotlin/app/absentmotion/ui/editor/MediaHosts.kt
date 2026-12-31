@@ -16,6 +16,7 @@ import app.absentmotion.R
 import app.absentmotion.editor.EditorState
 import app.absentmotion.editor.MapPictures
 import app.absentmotion.editor.MapTempo
+import app.absentmotion.editor.addFlyingMap
 import app.absentmotion.editor.addMap
 import app.absentmotion.editor.addMovingMap
 import app.absentmotion.editor.keepCopy
@@ -137,7 +138,11 @@ object MapHost {
             try {
                 val made = files.mapNotNull { path -> mediaDeclaration(context, Uri.fromFile(File(path)))?.let { state.keepCopy(context, it, always = true) } }
                 if (made.size == files.size && made.all { state.store.inMediaFolder(it.uri) }) {
-                    added = if (made.size == 3) state.addMovingMap(context, MapPictures(made[0], made[1], made[2]), label, bpm) else state.addMap(made[0], made[1], label)
+                    added = when (made.size) {
+                        2 -> state.addMap(made[0], made[1], label)
+                        3 -> state.addMovingMap(context, MapPictures(made[0], made[1], made[2]), label, bpm)
+                        else -> state.addFlyingMap(context, made.dropLast(1), made.last(), label, bpm)
+                    }
                 }
             } finally {
                 files.forEach { File(it).delete() }

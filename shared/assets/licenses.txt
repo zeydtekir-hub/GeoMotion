@@ -4689,7 +4689,7 @@ The maps of earlier years were made with historical-basemaps by André Ourednik 
 FLAG-ICONS
 ==========
 
-The flags of today's countries come from flag-icons 7.10.0 (github.com/lipis/flag-icons), converted to PNG.
+The flags of today's countries come from flag-icons 7.10.0 (github.com/lipis/flag-icons), converted to PNG. Some flags of the past are public domain or CC0 files from Wikimedia Commons, also converted to PNG; the others were drawn for this app.
 
 The MIT License (MIT)
 

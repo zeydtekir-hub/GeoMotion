@@ -1,4 +1,6 @@
 Acadian Peninsula (UK)	1783	1800	gb-1606
+Afghanistan	1938	1960	afghanistan-1931
+Afghanistan	2010	2012	af
 Albania	1994	2012	al
 Algeria	1914	1914	fr
 Algeria	1945	1945	fr
@@ -11,6 +13,7 @@ Andorra	1994	2012	ad
 Anglo-Egyptian Sudan	1914	1914	gb
 Angola	1914	1914	pt
 Angola	1994	2012	ao
+Angola (Portugal)	1871	1880	portugal-1830
 Angola (Portugal)	1938	1945	pt
 Anguilla	1994	2012	ai
 Annam	1871	1880	fr
@@ -24,9 +27,9 @@ Armenia	1994	2012	am
 Australia	1914	2012	au
 Austria	1920	1930	at
 Austria	1945	2012	at
-Austria Hungary	1871	1900	habsburg
+Austria Hungary	1871	1900	austria-hungary
 Austrian Empire	1783	1815	habsburg
-Austro-Hungarian Empire	1914	1914	habsburg
+Austro-Hungarian Empire	1914	1914	austria-hungary
 Azerbaijan	1930	1930	ussr
 Azerbaijan	1994	2012	az
 Bahamas	1920	1930	gb
@@ -66,6 +69,9 @@ Byelarus	2000	2012	by
 Cambodia	1945	1945	fr
 Cambodia	1994	2012	kh
 Cameroon	1994	2012	cm
+Canada	1871	1920	canada-1868
+Canada	1930	1945	canada-1921
+Canada	1960	1960	canada-1957
 Canada	1994	2012	ca
 Cape Colony	1715	1800	nl
 Cape Colony	1815	1900	gb
@@ -109,9 +115,12 @@ Dutch Guiana	1871	1900	nl
 Dutch Guinea	1945	1945	nl
 Dutch Republic	1600	1600	prince
 Dutch Republic	1650	1715	nl
+East Germany	1960	1960	gdr
 East Prussia	1920	1930	prussia
 Ecuador	1871	2012	ec
+Egypt	1900	1900	egypt-1882
 Egypt	1930	1945	egypt-1922
+Egypt	1960	1960	uar
 Egypt	1994	2012	eg
 El Salvador	1920	2012	sv
 Empire of Japan	1914	1938	jp
@@ -196,14 +205,19 @@ Hispaniola (Spain)	1530	1700	burgundy
 Honduras	1871	2012	hn
 Hong Kong	1871	1960	gb
 Hong Kong	2000	2012	hk
-Hungary	1920	2012	hu
+Hungary	1920	1945	hungary-1915
+Hungary	1960	2012	hu
 Iceland	1871	1880	dk
 Iceland	1920	1930	is
 Iceland	1945	2012	is
 Imperial Japan	1871	1900	jp
 India	1960	2012	in
 Indonesia	1960	2012	id
+Iran	1920	1930	persia-1907
+Iran	1938	1960	iran-1933
 Iran	1994	2012	ir
+Iraq	1960	1960	iraq-1959
+Iraq	2010	2012	iq
 Ireland	1938	2012	ie
 Israel	1960	2012	il
 Italian Somaliland	1914	1938	italy-1861
@@ -224,8 +238,13 @@ Kamerun	1914	1914	german-empire
 Kazakhstan	1994	2012	kz
 Kenya	1938	1945	gb
 Kenya	1994	2012	ke
+Khanate of the Golden Horde	1300	1300	golden-horde
+Kingdom of Brazil	1871	1880	brazil-1870
+Kingdom of Hawaii	1871	1900	hawaii
 Kingdom of Italy	1914	1914	italy-1861
 Kingdom of Sardinia	1783	1815	savoy
+Kingdom of the Two Sicilies	1815	1815	two-sicilies
+Korea	1900	1900	korea-1899
 Korea (USA)	1945	1945	us-1912
 Korea (USSR)	1945	1945	ussr
 Korea, Democratic People's Republic of	1960	2012	kp
@@ -262,28 +281,33 @@ Malaysia	1994	2012	my
 Mali	1945	1945	fr
 Mali	1994	2012	ml
 Malta	1994	2012	mt
+Manchu Empire	1900	1900	qing
 Mandatory Palestine (GB)	1920	1938	gb
+Maratha	1715	1715	maratha
+Maratha Confederacy	1783	1815	maratha
 Martinique	1914	1938	fr
 Martinique	1994	2012	fr
 Martinique (France)	1945	1945	fr
 Mauritania	1945	1945	fr
 Mauritania	1994	2012	mr
 Mesopotamia (GB)	1920	1938	gb
-Mexico	1871	2012	mx
+Mexico	1994	2012	mx
 Milano (Austria)	1783	1783	habsburg
 Modena	1815	1815	habsburg
 Moldova	1994	2012	md
 Mongolia	1994	2012	mn
 Montenegro	2010	2012	me
 Montserrat	1994	2012	ms
+Morocco	1700	1914	morocco-1666
 Morocco	1920	1930	ma
 Morocco	1945	2012	ma
 Morocco (France)	1938	1938	fr
 Mosquito Coast	1715	1715	gb-1606
+Mozambique	1871	1880	portugal-1830
 Mozambique	1914	1914	pt
 Mozambique	1994	2012	mz
 Mozambique (Portugal)	1938	1945	pt
-Muscat and Oman	1920	1930	gb
+Muscat and Oman	1920	1938	muscat
 Namibia	1994	2012	na
 Natal	1871	1900	gb
 Nepal	1994	2012	np
@@ -309,7 +333,9 @@ Northern Rhodesia	1938	1945	gb
 Northern Territory (UK)	1871	1900	gb
 Norway	1914	2012	no
 Nyasaland	1945	1945	gb
-Oman	1994	2012	om
+Oman	1800	1900	muscat
+Oman	1945	1960	muscat
+Oman	2000	2012	om
 Oman (British Raj)	1938	1938	gb
 Orange Free State	1871	1900	orange-free-state
 Ottoman Empire	1400	1914	ottoman
@@ -320,11 +346,18 @@ Papal States	1815	1815	papal-1808
 Papua New Guinea	1994	2012	pg
 Paraguay	1871	2012	py
 Parma	1815	1815	habsburg
+Persia	1914	1914	persia-1907
 Peru	1871	2012	pe
 Philippines	1938	1938	us-1912
 Philippines	1960	2012	ph
 Poland	1920	2012	pl
+Portugal	1530	1530	portugal-1521
+Portugal	1650	1700	portugal-1640
+Portugal	1871	1900	portugal-1830
 Portugal	1914	2012	pt
+Portuguese Brazil	1650	1700	portugal-1640
+Portuguese East Africa	1900	1900	portugal-1830
+Portuguese Guinea	1871	1900	portugal-1830
 Portuguese Guinea	1914	1914	pt
 Prussia	1800	1815	prussia
 Puerto Rico	1994	2012	pr
@@ -332,6 +365,7 @@ Qatar	1920	1930	gb
 Qatar	1994	2012	qa
 Queensland (UK)	1871	1900	gb
 Rapa Nui	1900	1960	cl
+Rattanakosin Kingdom	1871	1914	siam-1855
 Rattanakosin Kingdom	1920	1930	th
 Republic of Turkey	1930	1930	tr
 Rhodesia	1914	1914	gb
@@ -346,7 +380,9 @@ Russian Empire	1871	1880	russia-1858
 Russian Empire	1900	1914	ru
 Rwanda	2010	2012	rw
 Rwanda (Belgium)	1920	1938	be
+Ryazan	1300	1300	golden-horde
 Saar Protectorate	1945	1945	fr
+Safavid Empire	1600	1715	safavid
 Saint Barthelemy	1914	1945	fr
 Saint Barthelemy	1994	2012	fr
 Saint Kitts and Nevis	1994	2012	kn
@@ -375,7 +411,7 @@ Slovakia	1994	2012	sk
 Slovenia	1994	2012	si
 Somalia	1945	1945	gb
 Somalia	1960	2012	so
-South Africa	1914	1914	gb
+South Africa	1945	1960	south-africa-1928
 South Africa	1994	2012	za
 South Australia (UK)	1871	1900	gb
 South Sudan	2012	2012	ss
@@ -398,6 +434,8 @@ Spanish Sahara	1945	1960	spain-civil
 Sri Lanka	1994	2012	lk
 Sudan	1945	1945	gb
 Sudan	1994	2012	sd
+Sultanate of Zanzibar	1879	1900	zanzibar
+Sultinate of Zanzibar	1871	1878	zanzibar
 Suriname	1994	2012	sr
 Swaziland	1938	1945	gb
 Swaziland	1994	2012	sz
@@ -405,7 +443,7 @@ Sweden	1530	1800	se
 Sweden	1914	2012	se
 Swiss Confederation	1492	1783	ch
 Switzerland	1815	2012	ch
-Syria	1994	2012	sy
+Syria	1960	2012	uar
 Syria (France)	1920	1938	fr
 Taiwan	1945	2012	tw
 Tajikistan	1994	2012	tj
@@ -413,6 +451,7 @@ Tanzania, United Republic of	1938	1945	gb
 Tanzania, United Republic of	1994	2012	tz
 Teutonic Knights	1279	1500	teutonic
 Thailand	1945	2012	th
+Tibet	1920	1945	tibet
 Togo	1960	2012	tg
 Togoland	1914	1914	german-empire
 Tonga	1878	2012	to
@@ -435,6 +474,7 @@ USSR	1938	1960	ussr
 Uganda	1938	1945	gb
 Uganda	1994	2012	ug
 Ukraine	1994	2012	ua
+Union of South Africa	1930	1938	south-africa-1928
 United Arab Emirates	1994	2012	ae
 United Kingdom	1715	1800	gb-1606
 United Kingdom	1815	1815	gb
@@ -453,6 +493,7 @@ Uruguay	1871	2012	uy
 Uzbekistan	1994	2012	uz
 Venetia	1815	1815	habsburg
 Venezuela	2010	2012	ve
+Venice	1650	1715	venice
 Viceroyalty of New Granada	1783	1815	burgundy
 Viceroyalty of New Spain	1530	1815	burgundy
 Viceroyalty of Peru	1600	1815	burgundy

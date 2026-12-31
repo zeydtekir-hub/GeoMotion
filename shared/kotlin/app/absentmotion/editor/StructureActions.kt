@@ -127,19 +127,20 @@ internal val Scene.cameraZoom: Float get() = max(width, height) / tan(Math.toRad
 fun EditorState.addCamera() {
     if (inGroup) return
     cameraTip = !cameraMode && scene.layers.none { it.kind == "camera" }
-    val zoom = scene.cameraZoom
     val attrs = newLayerAttrs(numbered(AppText.get(R.string.model_layer_camera)))
     if (scene.totalTime > 0) attrs["endTime"] = "${scene.totalTime}"
-    attrs["type"] = "perspective"
+    addAndSelect(scene.cameraNode(attrs))
+}
+
+internal fun Scene.cameraNode(attrs: Map<String, String>): XmlNode {
+    val zoom = cameraZoom
     fun value(name: String, v: Float) = XmlNode(name, mapOf("value" to formatFloats(floatArrayOf(v))))
-    addAndSelect(
-        XmlNode("camera", attrs, listOf(
-            XmlNode("transform", children = listOf(XmlNode("location", mapOf("value" to formatFloats(floatArrayOf(scene.width / 2f, scene.height / 2f, -zoom)))))),
-            value("fov", 60f),
-            XmlNode("focus-blur", mapOf("enabled" to "false"), listOf(value("strength", 0.5f), value("depth-of-field", zoom / 10), value("distance", zoom))),
-            XmlNode("fog", mapOf("enabled" to "false"), listOf(XmlNode("color", mapOf("value" to "#ffffffff")), value("near-z", zoom), value("far-z", zoom * 2))),
-        )),
-    )
+    return XmlNode("camera", attrs + ("type" to "perspective"), listOf(
+        XmlNode("transform", children = listOf(XmlNode("location", mapOf("value" to formatFloats(floatArrayOf(width / 2f, height / 2f, -zoom)))))),
+        value("fov", 60f),
+        XmlNode("focus-blur", mapOf("enabled" to "false"), listOf(value("strength", 0.5f), value("depth-of-field", zoom / 10), value("distance", zoom))),
+        XmlNode("fog", mapOf("enabled" to "false"), listOf(XmlNode("color", mapOf("value" to "#ffffffff")), value("near-z", zoom), value("far-z", zoom * 2))),
+    ))
 }
 
 fun EditorState.addLight() {

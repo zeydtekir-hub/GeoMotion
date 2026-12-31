@@ -101,6 +101,23 @@ final class MapTests: XCTestCase {
         }
     }
 
+    func testThe3dMapStartsAtTheChosenView() {
+        for (width, height) in [(1080, 1920), (1920, 1080), (1080, 1080)] {
+            let ratio = Double(height) / Double(width)
+            let area = MapArea(x: 0.55, y: 0.37, width: 0.01, height: 0.01 * ratio), flight = MapScreen.flight(of: area)
+            XCTAssertEqual(flight.count, 3)
+            XCTAssertTrue(zip(flight, flight.dropFirst()).allSatisfy { $0.width > $1.width })
+            XCTAssertEqual(flight[0].width, 0.01 * 1.1 / Double(MapTilt.shared.start), accuracy: 0.0001)
+            for wide in [0.02, 0.3, 1] {
+                for stage in MapScreen.flight(of: MapArea(x: 0.2, y: 0.4 - wide * ratio / 2, width: wide, height: wide * ratio)) {
+                    XCTAssertGreaterThanOrEqual(stage.y, -0.0001)
+                    XCTAssertLessThanOrEqual(stage.y + stage.height, 1.0001)
+                    XCTAssertLessThanOrEqual(stage.width, 1.0001)
+                }
+            }
+        }
+    }
+
     private func ground(_ area: MapArea, _ size: (width: Int, height: Int)) throws -> CGImage {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1

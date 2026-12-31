@@ -9,6 +9,7 @@ import app.absentmotion.R
 import app.absentmotion.ai.AiAction
 import app.absentmotion.ai.AiTools
 import app.absentmotion.editor.EditorState
+import app.absentmotion.editor.add3dMap
 import app.absentmotion.editor.canScreenshot
 import app.absentmotion.editor.screenshotFrame
 import app.absentmotion.ios.Logic
@@ -21,10 +22,11 @@ import kotlinx.coroutines.launch
 class LayerToolsHost(val state: EditorState, private val scope: CoroutineScope, properties: () -> Unit, cameraMoves: () -> Unit, captions: () -> Unit, combine: () -> Unit, morph: () -> Unit, flag: () -> Unit) {
     private val context = android.content.Desk.context
     val ai = AiTools(context, state, scope)
+    private var tilting = false
     private var shooting by mutableStateOf(false)
     private var posable by mutableStateOf(false)
     private var own by mutableStateOf(emptyList<ToolButtonUi>())
-    private val acts = TileActs(properties, cameraMoves, captions, { ai.apply(AiAction.Reverse) }, combine, morph, flag, ::screenshot)
+    private val acts = TileActs(properties, cameraMoves, captions, { ai.apply(AiAction.Reverse) }, combine, morph, flag, ::map3d, ::screenshot)
     private val logic = Logic {
         val layer = state.selectedLayer
         CompositionLocalProvider(LocalEditorScope provides scope) {
@@ -40,6 +42,15 @@ class LayerToolsHost(val state: EditorState, private val scope: CoroutineScope, 
     fun more(layer: Layer?) = moreTools(state, layer, acts, posable, ai.running != null, shooting, own)
 
     private fun say(text: Int) = Toast.makeText(context, context.getString(text), Toast.LENGTH_SHORT).show()
+
+    private fun map3d() {
+        if (tilting) return
+        tilting = true
+        scope.launch {
+            val done = try { state.add3dMap(context) } finally { tilting = false }
+            say(if (done) R.string.map_3d_done else R.string.map_3d_short)
+        }
+    }
 
     private fun screenshot() {
         if (!state.canScreenshot(state.selected)) return say(R.string.screenshot_outside)

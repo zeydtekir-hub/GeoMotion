@@ -3977,4 +3977,7 @@
     <string name="flag_choose">Flagge für %1$s wählen</string>
     <string name="flag_note">Die Flagge wird eine eigene Ebene, zugeschnitten auf diese Form. In der Vorschau verschieben, vergrößern oder drehen.</string>
     <string name="world_flags">Mit Flaggen füllen</string>
+    <string name="map_3d">3D-Karte</string>
+    <string name="map_3d_done">3D-Karte fertig. Schieb die Keyframes der Kamera, wie du willst.</string>
+    <string name="map_3d_short">Die Ebene ist hier zu kurz. Geh weiter nach vorn oder mach die Ebene länger.</string>
 </resources>
