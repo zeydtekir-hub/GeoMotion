@@ -103,6 +103,7 @@ struct WorldChooser<Extra: View, Below: View>: View {
     @State private var picked: [Int] = []
     @State private var part = WorldPart.whole
     @State private var search = ""
+    @State private var morph = false
     @State private var busy = false
     @State private var failed = false
 
@@ -122,6 +123,7 @@ struct WorldChooser<Extra: View, Below: View>: View {
                     if !found.isEmpty { results }
                 }
                 if picked.isEmpty { label(tr(R.world_hint), 13, Am.OnDarkDim).multilineTextAlignment(.center).lineLimit(3).frame(minHeight: 34) } else { chosen }
+                if picked.count == 2 { change }
                 WorldChips(items: Array(Self.projections.indices), active: projection, name: { tr(Self.projections[$0]) }) { projection = $0 }
                 WorldChips(items: Array(Self.looks.indices), active: look, name: { tr(Self.looks[$0]) }) { look = $0 }
                 extra()
@@ -164,6 +166,15 @@ struct WorldChooser<Extra: View, Below: View>: View {
             }
         }
         .frame(height: 34)
+    }
+
+    private var change: some View {
+        let text = tr(R.world_morph, name(picked[0]), name(picked[1]))
+        return Press(text, enabled: !busy, scale: 0.97, action: { morph.toggle() }) {
+            label(text, 13, morph ? Am.OnAccent : Am.OnDark, .bold).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center).padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: 38).background(morph ? Am.Accent : Am.Field, in: Capsule())
+        }
+        .accessibilityAddTraits(morph ? .isSelected : [])
     }
 
     private var found: [WorldCountry] {
@@ -213,7 +224,7 @@ struct WorldChooser<Extra: View, Below: View>: View {
         guard let atlas, !busy else { return }
         busy = true
         failed = false
-        let wish = WorldWish(projection: Int32(projection), look: Int32(look), picked: picked.map { KotlinInt(int: Int32($0)) }, left: part.left, top: part.top, part: part.size)
+        let wish = WorldWish(projection: Int32(projection), look: Int32(look), picked: picked.map { KotlinInt(int: Int32($0)) }, left: part.left, top: part.top, part: part.size, morph: morph && picked.count == 2)
         Task {
             let done = (try? await make(atlas, wish)) ?? false
             busy = false

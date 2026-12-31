@@ -4,9 +4,11 @@ import android.content.Desk
 import app.absentmotion.R
 import app.absentmotion.editor.EditorState
 import app.absentmotion.editor.WorldLook
+import app.absentmotion.editor.WorldNames
 import app.absentmotion.editor.addWorld
 import app.absentmotion.editor.landingFrame
 import app.absentmotion.editor.withWorld
+import app.absentmotion.editor.withWorldMorph
 import app.absentmotion.editor.worldNames
 import app.absentmotion.i18n.AppText
 import app.absentmotion.ios.IosAppState
@@ -19,8 +21,15 @@ import app.absentmotion.model.WorldProjection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class WorldWish(val projection: Int, val look: Int, val picked: List<Int>, val left: Double, val top: Double, val part: Double) {
+class WorldWish(val projection: Int, val look: Int, val picked: List<Int>, val left: Double, val top: Double, val part: Double, val morph: Boolean = false) {
     fun frame(width: Int, height: Int) = WorldFrame(WorldProjection.entries[projection], width, height, left, top, part)
+
+    internal fun into(scene: Scene, atlas: WorldAtlas, at: Int, seconds: Int, names: WorldNames): Pair<Scene, Long>? {
+        val frame = frame(scene.width, scene.height)
+        val colours = WorldLook.entries[look]
+        return if (morph && picked.size == 2) scene.withWorldMorph(atlas, frame, colours, picked[0], picked[1], at, seconds, names)
+            else scene.withWorld(atlas, frame, colours, picked, at, seconds, names)
+    }
 }
 
 object WorldHost {
@@ -48,8 +57,7 @@ object WorldHost {
         val fps = app.settings.newProject.fps
         val names = worldNames(language)
         val scene = withContext(Dispatchers.Default) {
-            Scene.create(names.world, width, height, fps, WorldLook.entries[wish.look].ocean)
-                .withWorld(atlas, wish.frame(width, height), WorldLook.entries[wish.look], wish.picked, 0, app.settings.defaultLayerDuration, names)?.first
+            wish.into(Scene.create(names.world, width, height, fps, WorldLook.entries[wish.look].ocean), atlas, 0, app.settings.defaultLayerDuration, names)?.first
         } ?: return@fromSwift null
         withContext(Dispatchers.IO) { app.store.create(scene) }
     }
@@ -65,7 +73,7 @@ object WorldHost {
         val at = state.landingFrame()
         val names = worldNames(language)
         val seconds = state.settings.defaultLayerDuration
-        val made = withContext(Dispatchers.Default) { before.withWorld(atlas, wish.frame(before.width, before.height), WorldLook.entries[wish.look], wish.picked, at, seconds, names) }
+        val made = withContext(Dispatchers.Default) { wish.into(before, atlas, at, seconds, names) }
         made != null && state.addWorld(made, before, at)
     }
 }

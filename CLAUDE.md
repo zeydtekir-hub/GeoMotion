@@ -28,7 +28,7 @@ Fork von AbsentMotion 6.1.1 (Commit `fc2979a24`, Apache-2.0): Motion-Graphics- u
 - Name, Bundle-ID und Version stehen nur in `ios/App/Brand.xcconfig`; in Texten setzt `Strings.kt` bzw. `ios/brand_help.py` den Namen ein, im Code `BuildConfig.APP_NAME`. Icon: `python3 ios/icon.py`. Versionshinweise: `ios/whats-new/<Version>.md`.
 - Aussehen: Farben in `ui/theme/Am.kt` (Violett, die Kennung `AbsentMotion` bleibt wegen gespeicherter Einstellungen), Glas, Karten und Kacheln in `Core/Motion.swift` (`glass`, `homeCard`, `tileFace`). Bilder der Bildschirme aus dem Simulator: Artefakt `look` jedes Builds, klein auch als `LOOK`-Zeilen im Log (`ios/App/Tests/LookTests.swift`).
 - Vererbung vom Elternteil: Attribute `inherit` und `inheritOpacityFrom`. Kotlin (`editor/ParentInheritance.kt`, `StructureActions.kt`) und C++ (`inheritance.cpp`, `styles.cpp`, `motion.cpp`) rechnen doppelt und müssen gleich bleiben.
-- Weltkarte: Daten `shared/assets/geo` (erzeugt von `tools/build_countries.py`), Projektionen und Umrisse `model/WorldAtlas.kt`, Ebenen `editor/WorldActions.kt`, Oberfläche `ios/App/AbsentMotion/Map/World*.swift`. Jeder Punkt trägt seine Wichtigkeit, damit gemeinsame Grenzen in jeder Genauigkeit zusammenpassen.
+- Weltkarte: Daten `shared/assets/geo` (erzeugt von `tools/build_countries.py`), Projektionen und Umrisse `model/WorldAtlas.kt`, Ebenen `editor/WorldActions.kt`, Verwandeln `model/PathMorph.kt` und `editor/MorphActions.kt`, Oberfläche `ios/App/AbsentMotion/Map/World*.swift`. Jeder Punkt trägt seine Wichtigkeit, damit gemeinsame Grenzen in jeder Genauigkeit zusammenpassen.
 - Eine Kurve steht am **späteren** Keyframe. Kurven: `model/CurveText.kt`, `model/CurveSpeed.kt`, `editor/CurveClipboard.kt`, `editor/KeyChoice.kt`.
 
 ## Befehle

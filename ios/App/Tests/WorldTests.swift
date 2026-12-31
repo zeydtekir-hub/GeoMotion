@@ -23,7 +23,7 @@ final class WorldTests: XCTestCase {
     func testTheChosenWorldBecomesAQhdProject() async throws {
         let atlas = try await WorldHost.shared.atlas()
         let picked = try ["AT", "TR"].map { code in try XCTUnwrap(atlas.countries.first { $0.code == code }).index }
-        let wish = WorldWish(projection: 0, look: 0, picked: picked.map { KotlinInt(int: $0) }, left: 0, top: 0, part: 1)
+        let wish = WorldWish(projection: 0, look: 0, picked: picked.map { KotlinInt(int: $0) }, left: 0, top: 0, part: 1, morph: false)
         let id = try await WorldHost.shared.create(app: app, atlas: atlas, wish: wish, width: 2560, height: 1440)
         let made = try XCTUnwrap(id)
         defer { app.store.delete(id: made, aiDir: nil, keep: false) }
@@ -32,7 +32,24 @@ final class WorldTests: XCTestCase {
         XCTAssertEqual(editor.scene.width, 2560)
         XCTAssertEqual(editor.scene.height, 1440)
         XCTAssertEqual(editor.scene.layers.count, 4)
-        try await photograph()
+        try await photograph("world-project")
+        try await app.close()
+    }
+
+    func testTwoCountriesCanBecomeOneThatChanges() async throws {
+        let atlas = try await WorldHost.shared.atlas()
+        let picked = try ["AT", "TR"].map { code in try XCTUnwrap(atlas.countries.first { $0.code == code }).index }
+        let wish = WorldWish(projection: 0, look: 0, picked: picked.map { KotlinInt(int: $0) }, left: 0.45, top: 0.15, part: 0.2, morph: true)
+        let id = try await WorldHost.shared.create(app: app, atlas: atlas, wish: wish, width: 2560, height: 1440)
+        let made = try XCTUnwrap(id)
+        defer { app.store.delete(id: made, aiDir: nil, keep: false) }
+        try await app.open(id: made)
+        let editor = try XCTUnwrap(app.editor)
+        XCTAssertEqual(editor.scene.layers.count, 3)
+        for (name, frame) in [("morph-start", 0), ("morph-middle", 60), ("morph-end", 110)] {
+            editor.frame = Int32(frame)
+            try await photograph(name)
+        }
         try await app.close()
     }
 
@@ -63,10 +80,10 @@ final class WorldTests: XCTestCase {
         XCTAssertEqual(near.zoomed(by: 0.01, x: 0, y: 0), .whole)
     }
 
-    private func photograph() async throws {
+    private func photograph(_ name: String) async throws {
         try await Task.sleep(for: .seconds(4))
         guard let folder = ProcessInfo.processInfo.environment["LOOK_DIR"] else { return }
-        let wish = URL(filePath: folder).appending(path: "world-project.wish")
+        let wish = URL(filePath: folder).appending(path: "\(name).wish")
         try Data().write(to: wish)
         for _ in 0..<300 where FileManager.default.fileExists(atPath: wish.path) { try await Task.sleep(for: .milliseconds(100)) }
     }

@@ -23,7 +23,7 @@ enum class WorldLook(val ocean: Int, val land: Int, val border: Int, val picked:
 class WorldNames(val ocean: String, val world: String, val country: (WorldCountry) -> String)
 
 private const val WORLD_DETAIL = 1.0
-private const val COUNTRY_DETAIL = 0.3
+internal const val COUNTRY_DETAIL = 0.3
 
 private fun StringBuilder.number(value: Float) {
     val tenths = (value * 10).roundToInt()
@@ -32,7 +32,7 @@ private fun StringBuilder.number(value: Float) {
     if (tenths % 10 != 0) append('.').append(abs(tenths) % 10)
 }
 
-private class Outline(val rings: List<FloatArray>) {
+internal class Outline(val rings: List<FloatArray>) {
     private val xs = rings.flatMap { r -> listOf(r.indices.step(2).minOf { r[it] }, r.indices.step(2).maxOf { r[it] }) }
     private val ys = rings.flatMap { r -> listOf(r.indices.step(2).minOf { r[it + 1] }, r.indices.step(2).maxOf { r[it + 1] }) }
     val x = (xs.min() + xs.max()) / 2

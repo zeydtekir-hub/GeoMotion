@@ -124,7 +124,7 @@ Pfade: `K/` = `shared/kotlin/app/absentmotion/`, `C/` = `shared/cpp/`, `S/` = `i
 | Strichelung | fehlt | `C/shapes.cpp`, `K/model/Styling.kt` | S |
 | Verbinden, abziehen, schneiden | fehlt in der Oberfläche; Skia PathOps ist eingebunden | `C/shapes.cpp` | M |
 | Abgerundete Ecken für beliebige Pfade | fehlt | `C/shapes.cpp` | S |
-| Länder, Suche, Gruppen, Projektionen, Globus | in 0.4.0 vorgezogen: Weltkarte offline, 254 Gebiete, Suche DE/EN/TR/AR/ISO, 3 Projektionen, Ausschnitt, angetippte Länder als eigene Ebenen, QHD | auf dem iPhone testen; es fehlen Kontinente, Globus, Flaggen und Morph | XL |
+| Länder, Suche, Gruppen, Projektionen, Globus | in 0.4.0 vorgezogen: Weltkarte offline, 254 Gebiete, Suche DE/EN/TR/AR/ISO, 3 Projektionen, Ausschnitt, angetippte Länder als eigene Ebenen, Verwandeln eines Landes in ein anderes, QHD | auf dem iPhone testen; es fehlen Kontinente, Globus, Flaggen und Morph in mehreren Schritten | XL |
 | Karten von MapTiler als Ebene (Zusatzwunsch) | in 0.1.1 ergänzt: Ausschnitt wählen, Ort suchen, 6 Stile inkl. eigener Karte, 1080p oder bis 4096 Pixel, eigener Schlüssel im Schlüsselbund | auf dem iPhone testen | M |
 | Eigenes Aussehen mit violetten Akzenten (Zusatzwunsch) | in 0.2.0: eigene Farben, Glaskarten, neue Leisten, Kacheln und Zeichen; Liquid Glass bleibt; in 0.3.0 neuer Aufbau von Startseite und Editor | auf dem iPhone ansehen | M |
 | GeoJSON-Import | fehlt | neu | M |

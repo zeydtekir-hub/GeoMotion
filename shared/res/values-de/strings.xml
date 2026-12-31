@@ -3897,4 +3897,5 @@
     <string name="world_failed">Die Weltkarte konnte nicht erstellt werden.</string>
     <string name="world_tiles">Lieber Satellitenkarte</string>
     <string name="map_sharp_qhd">QHD (1440p)</string>
+    <string name="world_morph">%1$s in %2$s verwandeln</string>
 </resources>
