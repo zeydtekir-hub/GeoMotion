@@ -28,6 +28,8 @@ object WorldHost {
 
     fun name(country: WorldCountry): String = country.name(language)
 
+    fun aspect(projection: Int): Double = WorldProjection.entries[projection].let { it.width / it.height }
+
     fun look(index: Int): List<Int> = WorldLook.entries[index].let { listOf(it.ocean, it.land, it.border, it.picked) }
 
     @Throws(Exception::class)

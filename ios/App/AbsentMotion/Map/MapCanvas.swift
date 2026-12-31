@@ -25,7 +25,12 @@ final class MapStage {
 
     func show(_ place: MapPlace) {
         whole = false
+        DispatchQueue.main.async { [self] in center(place) }
+    }
+
+    private func center(_ place: MapPlace) {
         guard let map else { return }
+        map.layoutIfNeeded()
         let corner = MKMapPoint(CLLocationCoordinate2D(latitude: place.north, longitude: place.west)), far = MKMapPoint(CLLocationCoordinate2D(latitude: place.south, longitude: place.east))
         let width = far.x >= corner.x ? far.x - corner.x : far.x - corner.x + MKMapSize.world.width
         map.setVisibleMapRect(MKMapRect(x: corner.x, y: corner.y, width: width, height: far.y - corner.y), animated: false)

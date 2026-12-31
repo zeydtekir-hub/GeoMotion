@@ -21,6 +21,7 @@ struct WorldHomeScreen: View {
     let close: () -> Void
     let made: (String) -> Void
     @State private var size = WorldSize.offered[0]
+    @State private var opening = false
 
     var body: some View {
         WorldChooser(ratio: 16.0 / 9, action: tr(R.world_make), close: close) { atlas, wish in
@@ -42,7 +43,10 @@ struct WorldHomeScreen: View {
     }
 
     private func tiles() {
+        guard !opening else { return }
+        opening = true
         Task {
+            defer { opening = false }
             guard let id = try? await WorldHost.shared.blank(app: app, width: Int32(size.width), height: Int32(size.height)) else { toast(tr(R.world_failed), long: true); return }
             await open(id)
             if app.editor?.projectId == id { app.editor?.mapOpen = true }
@@ -123,7 +127,7 @@ struct WorldChooser<Extra: View, Below: View>: View {
                 extra()
                 if failed { label(tr(R.world_failed), 13, Am.Accent).multilineTextAlignment(.center) }
                 AccentPill(action, enabled: shapes != nil && !busy, wide: true, action: run)
-                below()
+                below().disabled(busy)
                 label(tr(R.world_source), 11, Am.OnDarkDim).lineLimit(3).minimumScaleFactor(0.8).multilineTextAlignment(.center)
             }
             .padding(.horizontal, 12).padding(.bottom, 8)
@@ -142,7 +146,7 @@ struct WorldChooser<Extra: View, Below: View>: View {
 
     @ViewBuilder private var map: some View {
         if let shapes {
-            WorldCanvas(shapes: shapes, colours: WorldColours(look: look), picked: picked, ratio: ratio, part: $part) { toggle($0) }.allowsHitTesting(!busy).accessibilityLabel(tr(R.world_title))
+            WorldCanvas(shapes: shapes, colours: WorldColours(look: look), picked: picked, part: $part) { toggle($0) }.allowsHitTesting(!busy).accessibilityLabel(tr(R.world_title))
         } else {
             Am.Field.overlay { ProgressView().tint(Am.Accent) }
         }
@@ -190,7 +194,7 @@ struct WorldChooser<Extra: View, Below: View>: View {
         search = ""
         Focus.drop()
         if !picked.contains(index) { picked.append(index) }
-        if let box = shapes?.box(index) { part = .around(box, in: WorldShapes.size) }
+        if let box = shapes?.place(index, ratio: ratio) { part = .around(box) }
     }
 
     private func load() async {

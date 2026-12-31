@@ -17,7 +17,6 @@ struct WorldCanvas: UIViewRepresentable {
     let shapes: WorldShapes
     let colours: WorldColours
     let picked: [Int]
-    let ratio: CGFloat
     @Binding var part: WorldPart
     let tapped: (Int) -> Void
 
@@ -27,7 +26,6 @@ struct WorldCanvas: UIViewRepresentable {
         view.shapes = shapes
         view.colours = colours
         view.picked = picked
-        view.ratio = ratio
         if !view.moving { view.part = part }
         view.changed = { part = $0 }
         view.tapped = tapped
@@ -39,7 +37,6 @@ final class WorldView: UIView, UIGestureRecognizerDelegate {
     var shapes: WorldShapes?
     var colours: WorldColours?
     var picked: [Int] = []
-    var ratio: CGFloat = 16.0 / 9
     var part = WorldPart.whole
     var changed: (WorldPart) -> Void = { _ in }
     var tapped: (Int) -> Void = { _ in }
@@ -63,9 +60,12 @@ final class WorldView: UIView, UIGestureRecognizerDelegate {
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { other.view === self }
 
     private var fit: CGAffineTransform {
-        let frame = WorldShapes.size, zoom = 1 / part.size
-        let scale = min(bounds.width / frame.width, bounds.height / frame.height) * zoom
-        return CGAffineTransform(translationX: (0.5 - part.left) * zoom * bounds.width, y: (0.5 - part.top) * zoom * bounds.height).scaledBy(x: scale, y: scale).translatedBy(x: -frame.width / 2, y: -frame.height / 2)
+        guard let shapes else { return .identity }
+        let frame = WorldShapes.size, zoom = CGFloat(1 / part.size)
+        let scale: CGFloat = shapes.scale(in: bounds.size) * zoom
+        let x: CGFloat = (0.5 - CGFloat(part.left)) * zoom * bounds.width
+        let y: CGFloat = (0.5 - CGFloat(part.top)) * zoom * bounds.height
+        return CGAffineTransform(translationX: x, y: y).scaledBy(x: scale, y: scale).translatedBy(x: -frame.width / 2, y: -frame.height / 2)
     }
 
     private func track(_ gesture: UIGestureRecognizer) {

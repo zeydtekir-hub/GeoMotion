@@ -9,6 +9,7 @@ struct WorldShapes: @unchecked Sendable {
     let land: CGPath
     let roughLand: CGPath
     private let points: [[CGPoint]]
+    private let world: CGSize
 
     init(atlas: WorldAtlas, projection: Int) {
         func read(_ tolerance: Double) -> [[[CGPoint]]] {
@@ -24,6 +25,9 @@ struct WorldShapes: @unchecked Sendable {
             }
             return path
         }
+        let aspect = CGFloat(WorldHost.shared.aspect(projection: Int32(projection)))
+        let across = min(Self.size.width, Self.size.height * aspect)
+        world = CGSize(width: across, height: across / aspect)
         let rough = read(1.5), exact = read(0.3)
         points = rough.map { $0.flatMap { $0 } }
         coarse = rough.map(path)
@@ -34,11 +38,28 @@ struct WorldShapes: @unchecked Sendable {
 
     func country(at point: CGPoint, reach: CGFloat) -> Int? {
         if let inside = fine.indices.first(where: { fine[$0].boundingBox.contains(point) && fine[$0].contains(point, using: .evenOdd) }) { return inside }
-        let near = points.indices.compactMap { index in points[index].map { hypot($0.x - point.x, $0.y - point.y) }.min().map { (index, $0) } }.min { $0.1 < $1.1 }
-        return near.flatMap { $0.1 <= reach ? $0.0 : nil }
+        var best: Int?
+        var least = reach
+        for index in points.indices {
+            for corner in points[index] {
+                let away: CGFloat = hypot(corner.x - point.x, corner.y - point.y)
+                if away <= least { (best, least) = (index, away) }
+            }
+        }
+        return best
     }
 
     func box(_ index: Int) -> CGRect? { fine[index].isEmpty ? nil : fine[index].boundingBox }
+
+    func scale(in space: CGSize) -> CGFloat { min(space.width / world.width, space.height / world.height) }
+
+    func place(_ index: Int, ratio: CGFloat) -> CGRect? {
+        guard let box = box(index) else { return nil }
+        let scale = self.scale(in: CGSize(width: ratio, height: 1))
+        let x: CGFloat = 0.5 + (box.minX - Self.size.width / 2) * scale / ratio
+        let y: CGFloat = 0.5 + (box.minY - Self.size.height / 2) * scale
+        return CGRect(x: x, y: y, width: box.width * scale / ratio, height: box.height * scale)
+    }
 }
 
 struct WorldPart: Equatable {
@@ -61,8 +82,8 @@ struct WorldPart: Equatable {
         return WorldPart(left: left + x * (size - next), top: top + y * (size - next), size: next).kept()
     }
 
-    static func around(_ box: CGRect, in frame: CGSize) -> WorldPart {
-        let size = min(max(max(box.width / frame.width, box.height / frame.height) * 1.6, 0.05), 1)
-        return WorldPart(left: box.midX / frame.width - size / 2, top: box.midY / frame.height - size / 2, size: size).kept()
+    static func around(_ box: CGRect) -> WorldPart {
+        let size = min(max(Double(max(box.width, box.height)) * 1.6, 0.05), 1)
+        return WorldPart(left: Double(box.midX) - size / 2, top: Double(box.midY) - size / 2, size: size).kept()
     }
 }

@@ -36,6 +36,24 @@ final class WorldTests: XCTestCase {
         try await app.close()
     }
 
+    func testThePreviewShowsWhatTheProjectGets() async throws {
+        let atlas = try await WorldHost.shared.atlas()
+        let country = try XCTUnwrap(atlas.countries.first { $0.code == "TR" })
+        for projection in 0..<3 {
+            let shapes = WorldShapes(atlas: atlas, projection: projection)
+            for (width, height) in [(1080, 1920), (1080, 1080), (2560, 1080), (2560, 1440)] {
+                let rings = WorldHost.shared.outlines(atlas: atlas, projection: Int32(projection), width: Int32(width), height: Int32(height), tolerance: 0.3)[Int(country.index)]
+                let xs = rings.flatMap { ring in (0..<ring.size / 2).map { Double(ring.get(index: $0 * 2)) / Double(width) } }
+                let ys = rings.flatMap { ring in (0..<ring.size / 2).map { Double(ring.get(index: $0 * 2 + 1)) / Double(height) } }
+                let place = try XCTUnwrap(shapes.place(Int(country.index), ratio: CGFloat(width) / CGFloat(height)))
+                XCTAssertEqual(Double(place.minX), try XCTUnwrap(xs.min()), accuracy: 0.003)
+                XCTAssertEqual(Double(place.maxX), try XCTUnwrap(xs.max()), accuracy: 0.003)
+                XCTAssertEqual(Double(place.minY), try XCTUnwrap(ys.min()), accuracy: 0.003)
+                XCTAssertEqual(Double(place.maxY), try XCTUnwrap(ys.max()), accuracy: 0.003)
+            }
+        }
+    }
+
     func testThePartStaysInsideTheWorld() {
         XCTAssertEqual(WorldPart.whole.moved(x: 0.4, y: 0.4), .whole)
         let near = WorldPart.whole.zoomed(by: 4, x: 0.5, y: 0.5)
