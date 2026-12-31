@@ -92,10 +92,8 @@ jobs:
           retention-days: 3
 
   ipa:
-    needs: test
+    needs: scripts
     runs-on: xcode-27
-    permissions:
-      contents: write
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -117,13 +115,26 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+
+  release:
+    needs: [test, ipa]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          sparse-checkout: ios/App
       - name: Replace the IPA in the release
-        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          gh run download "$GITHUB_RUN_ID" --name GeoMotion-ipa
           VERSION="$(sed -n 's/^APP_VERSION = //p' ios/App/Brand.xcconfig)"
-          SUM="$(shasum -a 256 GeoMotion.ipa | cut -d ' ' -f 1)"
+          SUM="$(sha256sum GeoMotion.ipa | cut -d ' ' -f 1)"
           printf 'Version %s, Commit %s\n\nSHA-256: `%s`\n\nInstallation: docs/INSTALL.md\n' "$VERSION" "$GITHUB_SHA" "$SUM" > notes.md
           gh release view ipa >/dev/null 2>&1 || gh release create ipa --target "$GITHUB_SHA" --title GeoMotion --notes-file notes.md
           gh release upload ipa GeoMotion.ipa --clobber

@@ -10,11 +10,16 @@ final class WorldTests: XCTestCase {
         let atlas = try await WorldHost.shared.atlas()
         for projection in 0..<3 {
             let shapes = WorldShapes(atlas: atlas, projection: projection)
+            let outlines = WorldHost.shared.outlines(atlas: atlas, projection: Int32(projection), width: Int32(WorldShapes.size.width), height: Int32(WorldShapes.size.height), tolerance: 0.3)
             for code in ["AT", "TR", "BR", "AU"] {
                 let country = try XCTUnwrap(atlas.countries.first { $0.code == code })
                 let box = try XCTUnwrap(shapes.box(Int(country.index)))
                 XCTAssertTrue(CGRect(origin: .zero, size: WorldShapes.size).contains(box))
-                XCTAssertEqual(shapes.country(at: CGPoint(x: box.midX, y: box.midY), reach: 1), Int(country.index), code)
+                let mainland = try XCTUnwrap(outlines[Int(country.index)].max { $0.size < $1.size })
+                let corners = (0..<mainland.size / 2).map { CGPoint(x: Double(mainland.get(index: $0 * 2)), y: Double(mainland.get(index: $0 * 2 + 1))) }
+                let across = corners.map(\.x), down = corners.map(\.y)
+                let middle = CGPoint(x: (across.min()! + across.max()!) / 2, y: (down.min()! + down.max()!) / 2)
+                XCTAssertEqual(shapes.country(at: middle, reach: 1), Int(country.index), code)
             }
             XCTAssertNil(shapes.country(at: CGPoint(x: 5, y: 5), reach: 1))
         }
