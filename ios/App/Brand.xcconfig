@@ -1,3 +1,3 @@
 APP_NAME = GeoMotion
 APP_BUNDLE_ID = app.geomotion.editor
-APP_VERSION = 0.4.0
+APP_VERSION = 0.5.0

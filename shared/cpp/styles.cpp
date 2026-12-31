@@ -41,6 +41,7 @@
 #include "src/core/SkSpecialImage.h"
 #include "include/pathops/SkPathOps.h"
 #include "depth.h"
+#include "dashes.h"
 #include "drawing.h"
 #include "particles.h"
 #include "pieces3d.h"
@@ -442,6 +443,8 @@ SkMatrix SiblingMatrix(const std::vector<Layer>& siblings, const Layer& l, doubl
     return MatrixOf(Effective(siblings, l, timeMs, 0), l, l.localTime(timeMs));
 }
 
+bool ShapeKind(const Layer& l) { return l.kind == "shape"; }
+
 SkPaint StrokePaint(const Layer& l, float width, SkColor4f color) {
     SkPaint p;
     p.setAntiAlias(true);
@@ -489,6 +492,24 @@ SkPath DrawStrokeEnd(SkCanvas* canvas, SkPaint paint, SkPoint p, SkVector d, flo
     return filled ? shape : skpathutils::FillPathWithPaint(shape, paint);
 }
 
+struct StrokeLine {
+    SkPath path;
+    SkPaint paint;
+    SkPath area() const { return skpathutils::FillPathWithPaint(path, paint); }
+};
+
+StrokeLine DashedLine(const Layer& l, const SkPath& path, SkPaint paint, float t) {
+    if (Dotted(l)) paint.setStrokeCap(SkPaint::kRound_Cap);
+    Dashes dashes = DashesOf(l, paint.getStrokeWidth(), t, paint.getStrokeCap() != SkPaint::kButt_Cap);
+    if (const float share = ShapeKind(l) && !l.text ? TrimmedShare(l, ShapePath(l, t), t) : 0; share > 0) dashes.trimmed = share * SkPathMeasure(path, false).getLength();
+    return {DashedPath(path, dashes), paint};
+}
+
+bool GapsShow(const SkPath& dashed) {
+    constexpr int kMostPoints = 1500;
+    return dashed.countPoints() <= kMostPoints;
+}
+
 SkPath DrawStroke(SkCanvas* canvas, const Layer& l, const SkPath& path, float t, float alpha, bool outline = true) {
     const float width = l.stroke.size.get(0, t, 0);
     if (!(width > 0) || path.isEmpty()) return {};
@@ -497,7 +518,8 @@ SkPath DrawStroke(SkCanvas* canvas, const Layer& l, const SkPath& path, float t,
     SkPaint paint = StrokePaint(l, width, color);
     const bool ends = (l.stroke.start != "none" || l.stroke.end != "none") && l.stroke.endSize > 0;
     const SkPath tapered = l.kind == "shape" && !l.text ? TaperedStroke(l, path, width, t) : SkPath();
-    SkPath area = !outline ? SkPath() : tapered.isEmpty() ? skpathutils::FillPathWithPaint(path, paint) : tapered;
+    const StrokeLine line = Dashed(l) && tapered.isEmpty() ? DashedLine(l, path, paint, t) : StrokeLine{path, paint};
+    SkPath area = !outline ? SkPath() : !tapered.isEmpty() ? tapered : GapsShow(line.path) ? line.area() : skpathutils::FillPathWithPaint(path, paint);
     const auto add = [&](const SkPath& end) { if (outline) area = Union(area, end); };
     const bool layered = canvas && ends && color.fA < 1;
     if (layered) {
@@ -507,7 +529,11 @@ SkPath DrawStroke(SkCanvas* canvas, const Layer& l, const SkPath& path, float t,
         canvas->saveLayer(path.getBounds().makeOutset(room, room), &opacity);
         paint.setAlphaf(1);
     }
-    if (canvas && tapered.isEmpty()) canvas->drawPath(path, paint);
+    if (canvas && tapered.isEmpty()) {
+        SkPaint stroke = line.paint;
+        stroke.setColor4f(paint.getColor4f());
+        canvas->drawPath(line.path, stroke);
+    }
     if (canvas && !tapered.isEmpty()) {
         SkPaint fill = paint;
         fill.setStyle(SkPaint::kFill_Style);
@@ -528,8 +554,6 @@ SkPath DrawStroke(SkCanvas* canvas, const Layer& l, const SkPath& path, float t,
     if (layered) canvas->restore();
     return area;
 }
-
-bool ShapeKind(const Layer& l) { return l.kind == "shape"; }
 
 bool PixelEdged(const Layer& l, const MediaPictures& pictures) {
     if (l.kind == "drawing") return true;
@@ -2004,6 +2028,7 @@ bool Steady(const std::vector<Layer>& siblings, const Layer& l, double from, dou
         return std::all_of(list.begin(), list.end(), [&](const Property& p) { return still(p.anim); });
     };
     if (!still(l.skew) || !still(l.opacity) || !SteadyFades(l, from, to) || !still(l.fillColor) || !still(l.stroke.color) || !still(l.stroke.size) ||
+        !still(l.stroke.dash) || !still(l.stroke.gap) || !still(l.stroke.dashOffset) ||
         !edge(l.shadow) || !std::all_of(l.borders.begin(), l.borders.end(), edge) || !props(l.props) ||
         !std::all_of(l.effects.begin(), l.effects.end(), [&](const LayerEffect& e) { return e.hidden || props(e.props); })) return false;
     return !gEffects || (gEffects->steady && gEffects->steady(l, a, b));
@@ -3287,6 +3312,13 @@ static bool CropFrame(const Layer& l, float t, SkRect* box, size_t before = SIZE
     return on;
 }
 
+static bool StrokeContains(const Layer& l, const SkPath& path, float t, SkPoint p) {
+    if (!Dashed(l)) return DrawStroke(nullptr, l, path, t, 1).contains(p.fX, p.fY);
+    Layer solid = l;
+    solid.stroke.line.clear();
+    return DrawStroke(nullptr, solid, path, t, 1).contains(p.fX, p.fY);
+}
+
 static bool ContainsOne(const std::vector<Layer>& siblings, const Layer& l, double timeMs, SkPoint p, const MediaPictures& masks) {
     const SkMatrix matrix = SiblingMatrix(siblings, l, timeMs);
     SkMatrix inverse;
@@ -3305,7 +3337,7 @@ static bool ContainsOne(const std::vector<Layer>& siblings, const Layer& l, doub
         if (mask) return CutoutContains(l, t, path, *mask, local, std::sqrt(std::fabs(matrix.getScaleX() * matrix.getScaleY() - matrix.getSkewX() * matrix.getSkewY())));
         if (l.fillType != "none" && path.contains(local.fX, local.fY)) return true;
         if (!(l.stroke.present && l.stroke.enabled)) return false;
-        return DrawStroke(nullptr, l, StrokeGeometry(l, path, t).makeTransform(matrix), t, 1).contains(p.fX, p.fY);
+        return StrokeContains(l, StrokeGeometry(l, path, t).makeTransform(matrix), t, p);
     }
     const SkPoint inner = {local.fX + l.innerWidth / 2.0f, local.fY + l.innerHeight / 2.0f};
     const double innerTime = NestedTime(l, timeMs);

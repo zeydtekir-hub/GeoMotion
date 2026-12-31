@@ -2,32 +2,32 @@ package app.absentmotion.model
 
 import kotlin.math.ln
 
-private const val MAX_POINTS = 600
-private const val MIN_POINTS = 24
+internal const val MAX_POINTS = 600
+internal const val MIN_POINTS = 24
 private const val MAX_RINGS = 40
 private const val SIZE_WEIGHT = 0.15
 
 class MorphRing(val from: FloatArray, val to: FloatArray, val hole: Boolean)
 
-private class Placed(val ring: RingShape, val depth: Int)
+internal class Placed(val ring: RingShape, val depth: Int)
 
-private class RingPair(val from: Placed?, val to: Placed?) {
+internal class RingPair(val from: Placed?, val to: Placed?) {
     val depth = maxOf(from?.depth ?: 0, to?.depth ?: 0)
     val length = maxOf(from?.ring?.length ?: 0.0, to?.ring?.length ?: 0.0)
 }
 
-private fun placed(rings: List<FloatArray>): List<Placed> {
+internal fun placed(rings: List<FloatArray>): List<Placed> {
     val shapes = rings.filter { it.size >= 6 && it.all { v -> v.isFinite() } }.map(::RingShape).filter { it.count >= 3 && it.size > 0 }
         .sortedByDescending { it.size }.take(MAX_RINGS)
     return shapes.mapIndexed { i, ring -> Placed(ring, shapes.subList(0, i).count { it.contains(ring.x(0), ring.y(0)) }) }
 }
 
-private fun RingShape.moved(x: Float, y: Float, from: RingShape): Pt {
+internal fun RingShape.moved(x: Float, y: Float, from: RingShape): Pt {
     val scale = (size / from.size).toFloat()
     return Pt(centreX + (x - from.centreX) * scale, centreY + (y - from.centreY) * scale)
 }
 
-private fun pairs(from: List<Placed>, to: List<Placed>): List<RingPair> {
+internal fun pairs(from: List<Placed>, to: List<Placed>): List<RingPair> {
     val mainFrom = from[0].ring
     val mainTo = to[0].ring
     class Choice(val a: Placed, val b: Placed, val cost: Double)
@@ -69,27 +69,9 @@ fun morphRings(from: List<FloatArray>, to: List<FloatArray>, maxPoints: Int = MA
     }
 }
 
-fun List<Contour>.rings(): List<FloatArray>? = takeIf { it.isNotEmpty() && it.all(Contour::closed) }?.map { it.flattened() }
-
-private const val CURVE_STEPS = 12
-
-private fun Contour.flattened(): FloatArray {
-    val out = ArrayList<Float>(knots.size * 2)
-    fun add(p: Pt) { out += p.x; out += p.y }
-    for (i in knots.indices) {
-        val a = knots[i]
-        val b = knots[(i + 1) % knots.size]
-        add(a.p)
-        if (a.outHandle == null && b.inHandle == null) continue
-        val c1 = a.outHandle ?: a.p
-        val c2 = b.inHandle ?: b.p
-        for (k in 1 until CURVE_STEPS) {
-            val t = k / CURVE_STEPS.toFloat()
-            val u = 1 - t
-            add(a.p * (u * u * u) + c1 * (3 * u * u * t) + c2 * (3 * u * t * t) + b.p * (t * t * t))
-        }
-    }
-    return out.toFloatArray()
+fun List<Contour>.rings(tolerance: Float = CURVE_TOLERANCE): List<FloatArray>? = takeIf { it.isNotEmpty() && it.all(Contour::closed) }?.map { contour ->
+    val spots = contour.spots(tolerance)
+    FloatArray(spots.size * 2) { i -> spots[i / 2].p.let { if (i % 2 == 0) it.x else it.y } }
 }
 
 private fun List<MorphRing>.inDrawingOrder(): List<MorphRing> {
@@ -102,8 +84,9 @@ private fun List<MorphRing>.contours(points: (MorphRing) -> FloatArray) = inDraw
     Contour(List(p.size / 2) { Knot(Pt(p[2 * it], p[2 * it + 1])) }, closed = true, exclude = ring.hole)
 }
 
-fun Layer.withMorph(target: List<FloatArray>, start: Float, end: Float, easing: String? = null): Layer? {
-    if (isShapeAnimated || !(start < end)) return null
-    val rings = morphRings(contours?.rings() ?: return null, target).ifEmpty { return null }
+fun Layer.withMorph(target: List<FloatArray>, start: Float, end: Float, easing: String? = null, tolerance: Float = CURVE_TOLERANCE): Layer? {
+    if (!(start < end)) return null
+    if (isShapeAnimated) return withNextMorph(target, start, end, easing, tolerance)
+    val rings = morphRings(contours?.rings(tolerance) ?: return null, target).ifEmpty { return null }
     return withShapeKeys(listOf(ShapeKey(start, rings.contours { it.from }), ShapeKey(end, rings.contours { it.to }, easing)))
 }

@@ -58,13 +58,18 @@ import app.absentmotion.editor.leaveDrawing
 import app.absentmotion.editor.map
 import app.absentmotion.editor.screenMatrix
 import app.absentmotion.editor.inverseMap
+import app.absentmotion.editor.isPicked
+import app.absentmotion.editor.leadPick
 import app.absentmotion.editor.moveSelectedTo
 import app.absentmotion.editor.onionShape
+import app.absentmotion.editor.pickedPoints
 import app.absentmotion.editor.placePoint
 import app.absentmotion.editor.pointContours
+import app.absentmotion.editor.renewShaping
 import app.absentmotion.editor.selectAdd
 import app.absentmotion.editor.toggleClosed
 import app.absentmotion.editor.toggleCurve
+import app.absentmotion.editor.togglePick
 import app.absentmotion.model.Contour
 import app.absentmotion.model.Handle
 import app.absentmotion.model.Knot
@@ -80,7 +85,9 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.roundToInt
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.isAltPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.unit.IntOffset
@@ -195,6 +202,10 @@ internal suspend fun PointerInputScope.pointGestures(state: EditorState, mode: P
         fun scene(p: Offset) = Pt((p.x - ox) / s, (p.y - oy) / s)
         val contours = state.pointContours(mode)
         val inScene = contours.map { c -> c.copy(knots = c.knots.map { k -> Knot(m.map(k.p), k.inHandle?.let { h -> m.map(h) }, k.outHandle?.let { h -> m.map(h) }) }) }
+        if (mode.multi) {
+            inScene.hit(scene(down.position), 24.dp.toPx() / s, null)?.let { (c, i) -> pickGesture(state, mode, c, i, down) { start, by -> start.dragged(by, s, m::map, m::inverseMap) } }
+            return@awaitEachGesture
+        }
         val picked = inScene.hit(scene(down.position), 24.dp.toPx() / s, mode.contour.takeIf { mode.point >= 0 }?.let { it to mode.point })
         val contour = contours.getOrNull(mode.contour)
         val adding = mode.handle == Handle.Add && contour?.endsAt(mode.point) == true
@@ -216,6 +227,7 @@ internal suspend fun PointerInputScope.pointGestures(state: EditorState, mode: P
             mode.contour = picked.first
             mode.point = picked.second
             mode.handle = picked.third
+            state.renewShaping(mode)
             val alt = keys.isAltPressed
             val start = contours[picked.first].knots[picked.second].at(picked.third) ?: return@awaitEachGesture
             val weight = maxOf(viewConfiguration.touchSlop, 10.dp.toPx())
@@ -258,6 +270,35 @@ internal suspend fun PointerInputScope.pointGestures(state: EditorState, mode: P
     }
 }
 
+private suspend fun AwaitPointerEventScope.pickGesture(state: EditorState, mode: PointMode, contour: Int, point: Int, down: PointerInputChange, dragged: (Pt, Pt) -> Pt) {
+    val list = state.pointContours(mode)
+    val start = list[contour].knots[point].p
+    val was = mode.isPicked(list, contour, point)
+    val weight = maxOf(viewConfiguration.touchSlop, 10.dp.toPx())
+    var moved = false
+    var lifted = false
+    try {
+        while (true) {
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+            if (change.isConsumed) break
+            if (!change.pressed) { lifted = true; break }
+            val raw = change.position - down.position
+            if (!moved && raw.getDistance() > weight) {
+                moved = true
+                if (!was) state.togglePick(mode, contour, point)
+                mode.contour = contour
+                mode.point = point
+                mode.holding = true
+            }
+            if (moved) state.moveSelectedTo(mode, dragged(start, weightedDrag(raw.x, raw.y, weight)))
+            change.consume()
+        }
+    } finally {
+        mode.holding = false
+    }
+    if (moved) state.endGesture() else if (lifted) state.togglePick(mode, contour, point)
+}
+
 internal fun DrawScope.drawPoints(state: EditorState, mode: PointMode, touch: PointTouch, view: Triple<Float, Float, Float>) {
     val (scale, dx, dy) = view
     val m = mode.screenMatrix(state.scene, state.timeMs) ?: return
@@ -285,6 +326,15 @@ internal fun DrawScope.drawPoints(state: EditorState, mode: PointMode, touch: Po
         if (c.closed) outline.close()
         drawPath(outline, Color.Black.copy(alpha = 0.5f), style = Stroke(3.dp.toPx()))
         drawPath(outline, Color.White.copy(alpha = 0.7f), style = Stroke(1.2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))))
+    }
+    if (mode.multi && !mode.holding) state.pointContours(mode).let { list ->
+        mode.pickedPoints(list).forEach { (c, chosen) ->
+            for (i in chosen) {
+                val at = screen(list[c].knots[i].p)
+                drawCircle(Color.Black, 14.5.dp.toPx(), at)
+                drawCircle(mint, 11.5.dp.toPx(), at)
+            }
+        }
     }
     val pointer = touch.hover
     if (mode.handle == Handle.Add && pointer == null) {
@@ -425,6 +475,7 @@ internal fun DrawScope.drawTrackpadGuides() {
 internal fun swipe(state: EditorState, mode: PointMode, delta: Offset, width: Float) {
     val m = mode.screenMatrix(state.scene, state.timeMs) ?: return
     fun moved(from: Pt) = from.dragged(Pt(delta.x, delta.y), mode.previewScale, m::map, m::inverseMap)
+    if (mode.multi && !state.leadPick(mode)) return
     val contour = state.pointContours(mode).getOrNull(mode.contour) ?: return
     if (mode.handle == Handle.Add) {
         if (contour.endsAt(mode.point)) mode.ghost = moved(mode.ghost ?: contour.knots.lastOrNull()?.p ?: Pt(0f, 0f))

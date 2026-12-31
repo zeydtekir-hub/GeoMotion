@@ -166,8 +166,13 @@ class PointMode(layerId: Long, created: Boolean, val vector: Boolean) : DrawingM
 
     var holding by mutableStateOf(false)
 
+    var multi by mutableStateOf(false)
+    internal var picks by mutableStateOf(PointPicks())
+    var shaping by mutableStateOf<PointShaping?>(null)
+
     override val handlesCode: Int
-        get() = app.absentmotion.model.POINT_EDIT or (contour.coerceIn(0, 127) shl 20) or (point.coerceIn(0, 0xffff) shl 4) or (if (holding) 8 else 0) or handle.ordinal
+        get() = if (multi) app.absentmotion.model.POINT_EDIT or (127 shl 20) or (0xffff shl 4) or (if (holding) 8 else 0) or Handle.Add.ordinal
+            else app.absentmotion.model.POINT_EDIT or (contour.coerceIn(0, 127) shl 20) or (point.coerceIn(0, 0xffff) shl 4) or (if (holding) 8 else 0) or handle.ordinal
 }
 
 private fun EditorState.newLayer(name: String, tag: String, fill: String, color: Int, children: List<XmlNode>): Layer {

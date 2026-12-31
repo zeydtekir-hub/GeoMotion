@@ -67,6 +67,7 @@ jbyteArray Java_app_absentmotion_pc_engine_DesktopNative_shapeIcon(JNIEnv* e, jo
 jlong Java_app_absentmotion_pc_engine_DesktopNative_hitTest(JNIEnv* a0, jobject a1, jlong h, jfloat x, jfloat y, jdouble t);
 jfloatArray Java_app_absentmotion_pc_engine_DesktopNative_layerQuad(JNIEnv* e, jobject a1, jlong h, jlong id, jdouble t);
 jstring Java_app_absentmotion_pc_engine_DesktopNative_shapeOutline(JNIEnv* e, jobject a1, jstring scene, jfloat t, jboolean rounded);
+jstring Java_app_absentmotion_pc_engine_DesktopNative_combineOutlines(JNIEnv* e, jobject a1, jstring first, jstring second, jint how);
 jboolean Java_app_absentmotion_pc_engine_DesktopNative_fontOpens(JNIEnv* e, jobject a1, jbyteArray data, jint faces);
 jfloat Java_app_absentmotion_pc_engine_DesktopNative_ease(JNIEnv* e, jobject a1, jstring easing, jfloat u);
 jfloatArray Java_app_absentmotion_pc_engine_DesktopNative_blipTimes(JNIEnv* e, jobject a1, jstring text, jfloat speed, jfloat pause, jint every);

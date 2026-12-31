@@ -26,6 +26,9 @@ import app.absentmotion.model.PropRef
 import app.absentmotion.model.contours
 import app.absentmotion.model.ShapeCatalog
 import app.absentmotion.model.isShapeTemplate
+import app.absentmotion.model.isSolidShape
+import app.absentmotion.editor.combinePartners
+import app.absentmotion.editor.morphTargets
 import app.absentmotion.ui.editor.panels.SpeedPanel
 import app.absentmotion.model.formatColor
 import app.absentmotion.ui.editor.panels.EasingPanel
@@ -352,7 +355,7 @@ internal class Tool(@StringRes val label: Int, val icon: ImageVector, val iconY:
 
 internal class Tile(val tool: Tool, val enabled: Boolean = true, val active: Boolean = false, val onClick: () -> Unit)
 
-internal class TileActs(val properties: () -> Unit, val cameraMoves: () -> Unit, val captions: () -> Unit, val reverse: () -> Unit, val screenshot: () -> Unit)
+internal class TileActs(val properties: () -> Unit, val cameraMoves: () -> Unit, val captions: () -> Unit, val reverse: () -> Unit, val combine: (() -> Unit)? = null, val morph: (() -> Unit)? = null, val screenshot: () -> Unit)
 
 private const val LARGEST_POINT_PATH = 100_000
 
@@ -420,6 +423,8 @@ internal fun moreTools(state: EditorState, still: app.absentmotion.model.Layer?,
         if (kind == "model" && posable) Tile(PoseTool) { state.panel = EditorPanel.Pose } else null,
         if (kind == "shape" && still.isShapeTemplate == true) Tile(EditPoints) { state.requestPoints(enter = true) } else null,
         if (kind == "shape" && drawn && still.let(ShapeCatalog::paramsFor).orEmpty().isNotEmpty()) Tile(EditShape) { state.panel = EditorPanel.EditShape } else null,
+        if (acts.combine != null && still?.isSolidShape == true && state.scene.combinePartners().size > 1) Tile(CombineTool) { state.playing = false; acts.combine() } else null,
+        if (acts.morph != null && still?.isSolidShape == true && state.scene.morphTargets(still.id).isNotEmpty()) Tile(MorphTool) { state.playing = false; acts.morph() } else null,
         if (state.scene.depthOrder && kind in setOf("shape", "text", "drawing", "embedScene")) Tile(ThreeDLayer, active = still?.node?.get("threeD") == "true") {
             state.editSelected { it.copy(node = it.node.with("threeD", if (it.node["threeD"] == "true") null else "true")) }
         } else null,
@@ -445,6 +450,8 @@ private val EditText = Tool(R.string.layer_tool_edit_text, TextIcons.Edit, 16f)
 private val AdjustText = Tool(R.string.adjust_text, TextIcons.Adjust, 18.1f)
 private val ElementPropsButton = Tool(R.string.asset_properties, PanelIcons.EditShape, 16f)
 private val EditPoints = Tool(R.string.layer_tool_edit_points, PanelIcons.EditShape, 16f)
+private val CombineTool = Tool(R.string.combine_title, OutlineIcons.Unite, 18.1f)
+private val MorphTool = Tool(R.string.morph_title, OutlineIcons.Morph, 18.1f)
 private val EditDrawing = Tool(R.string.layer_tool_edit_drawing, PanelIcons.EditShape, 16f)
 private val DrawOnLayer = Tool(R.string.layer_tool_draw_on_layer, ChromeIcons.Freehand, 19.4f)
 private val CameraOptions = Tool(R.string.layer_tool_camera_options, PanelIcons.Camera, 19.4f)

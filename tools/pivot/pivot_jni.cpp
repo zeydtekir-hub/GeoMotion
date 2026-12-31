@@ -95,6 +95,12 @@ extern "C" JNIEXPORT jstring JNICALL Java_app_absentmotion_editor_PivotEngine_na
     return made ? env->NewStringUTF(svg.c_str()) : nullptr;
 }
 
+extern "C" JNIEXPORT jstring JNICALL Java_app_absentmotion_editor_PivotEngine_nativeCombineOutlines(JNIEnv* env, jclass, jstring first, jstring second, jint how) {
+    std::string svg;
+    const bool made = am::CombineSvg(Utf8(env, first), Utf8(env, second), how, &svg);
+    return made ? env->NewStringUTF(svg.c_str()) : nullptr;
+}
+
 extern "C" JNIEXPORT jbooleanArray JNICALL Java_app_absentmotion_editor_PivotEngine_nativeShapeHits(JNIEnv* env, jclass, jstring xml, jfloat t, jfloatArray points) {
     const std::string text = Utf8(env, xml);
     am::Scene scene;

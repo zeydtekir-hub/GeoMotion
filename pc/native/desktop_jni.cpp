@@ -1276,6 +1276,11 @@ JNIEXPORT jstring JNICALL JNI(shapeOutline)(JNIEnv* e, jobject, jstring scene, j
     if (!am::ShapeOutlineSvg(str(e, scene), t, rounded, &svg)) return nullptr;
     return e->NewStringUTF(svg.c_str());
 }
+JNIEXPORT jstring JNICALL JNI(combineOutlines)(JNIEnv* e, jobject, jstring first, jstring second, jint how) {
+    std::string svg;
+    if (!am::CombineSvg(str(e, first), str(e, second), how, &svg)) return nullptr;
+    return e->NewStringUTF(svg.c_str());
+}
 JNIEXPORT jboolean JNICALL JNI(fontOpens)(JNIEnv* e, jobject, jbyteArray data, jint faces) {
     std::vector<jbyte> bytes((size_t)e->GetArrayLength(data));
     e->GetByteArrayRegion(data, 0, (jsize)bytes.size(), bytes.data());

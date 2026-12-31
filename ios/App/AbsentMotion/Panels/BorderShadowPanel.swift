@@ -204,6 +204,10 @@ private struct StrokeTab: View {
                             ruler(s.width, on).frame(height: 40)
                         }
                         .padding(.horizontal, 10).padding(.vertical, 8).background(cardBg).rounded(4)
+                        if layer.takesDashes {
+                            line(on).frame(height: 48)
+                            dashNumbers(on)
+                        }
                         HStack(spacing: 8) {
                             Choices(names: BorderShadowPanelKt.CapNames.map(\.int32Value), selected: Int(StylingKt.strokeCapIndex(cap: s.cap)), enabled: on, pick: { i in state.edit { l in l.withStrokeAttr(key: "cap", value: caps[i]) } }) { $0.capGlyph(cap: $1, lit: $2) }
                             Choices(names: BorderShadowPanelKt.JoinNames.map(\.int32Value), selected: max(joins.firstIndex(of: s.join) ?? 0, 0), enabled: on, pick: { i in state.edit { l in l.withStrokeAttr(key: "join", value: joins[i]) } }) { $0.joinGlyph(join: $1, lit: $2) }
@@ -216,19 +220,47 @@ private struct StrokeTab: View {
                 .padding(.bottom, 12)
             }
         } else {
-            ZStack(alignment: .topLeading) {
-                titleRow
-                ZStack(alignment: .trailing) {
-                    ruler(s.width, on).padding(.trailing, px(165))
-                    ValueBox(text: fixed(s.width, 1), chosen: false, lit: fields.strokeField == 0, endPadding: 8, enabled: on, select: { fields.strokeField = 0 }) { typeWidth(s.width) }.frame(width: px(155), height: px(127))
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: px(23)) {
+                    titleRow
+                    ZStack(alignment: .trailing) {
+                        ruler(s.width, on).padding(.trailing, px(165))
+                        ValueBox(text: fixed(s.width, 1), chosen: false, lit: fields.strokeField == 0, endPadding: 8, enabled: on, select: { fields.strokeField = 0 }) { typeWidth(s.width) }.frame(width: px(155), height: px(127))
+                    }
+                    .frame(width: px(721), height: px(160)).padding(.top, px(-9))
+                    if layer.takesDashes {
+                        line(on).frame(width: px(698), height: px(84)).padding(.leading, px(23))
+                        dashNumbers(on)
+                    }
+                    HStack(spacing: px(22)) {
+                        Choices(names: BorderShadowPanelKt.CapNames.map(\.int32Value), selected: Int(StylingKt.strokeCapIndex(cap: s.cap)), enabled: on, pick: { i in state.edit { l in l.withStrokeAttr(key: "cap", value: caps[i]) } }) { $0.capGlyph(cap: $1, lit: $2) }.frame(width: px(338))
+                        Choices(names: BorderShadowPanelKt.JoinNames.map(\.int32Value), selected: max(joins.firstIndex(of: s.join) ?? 0, 0), enabled: on, pick: { i in state.edit { l in l.withStrokeAttr(key: "join", value: joins[i]) } }) { $0.joinGlyph(join: $1, lit: $2) }.frame(width: px(338))
+                    }
+                    .frame(height: px(84)).padding(.leading, px(23))
+                    HStack(spacing: px(22)) { ForEach(0..<2, id: \.self) { end(s, on, $0, 40).frame(width: px(338)) } }.frame(height: px(84)).padding(.leading, px(23))
                 }
-                .at(0, 119, 721, 160)
-                Choices(names: BorderShadowPanelKt.CapNames.map(\.int32Value), selected: Int(StylingKt.strokeCapIndex(cap: s.cap)), enabled: on, pick: { i in state.edit { l in l.withStrokeAttr(key: "cap", value: caps[i]) } }) { $0.capGlyph(cap: $1, lit: $2) }.at(23, 302, 338, 84)
-                Choices(names: BorderShadowPanelKt.JoinNames.map(\.int32Value), selected: max(joins.firstIndex(of: s.join) ?? 0, 0), enabled: on, pick: { i in state.edit { l in l.withStrokeAttr(key: "join", value: joins[i]) } }) { $0.joinGlyph(join: $1, lit: $2) }.at(383, 302, 338, 84)
-                end(s, on, 0, 40).at(23, 409, 338, 84)
-                end(s, on, 1, 40).at(383, 409, 338, 84)
+                .padding(.bottom, px(23)).frame(maxWidth: .infinity, alignment: .topLeading)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+
+    private func line(_ on: Bool) -> some View {
+        Choices(names: BorderShadowPanelKt.StrokeLineNames.map(\.int32Value), selected: StrokeLineKt.StrokeLines.firstIndex(of: layer.strokeDashes.line) ?? 0, enabled: on, pick: { i in
+            fields.strokeField = [0, 2, 3][i]
+            state.edit { $0.withStrokeLine(line: StrokeLineKt.StrokeLines[i]) }
+        }) { $0.lineGlyph(line: $1, lit: $2) }
+    }
+
+    @ViewBuilder private func dashNumbers(_ on: Bool) -> some View {
+        let look = layer.strokeDashes, values = [look.dash, look.gap, look.offset]
+        if on, look.gapped {
+            VStack(spacing: rail ? 8 : 0) {
+                ForEach(look.line == "dotted" ? 1..<3 : 0..<3, id: \.self) { i in
+                    EffectNumbers(state: state, param: BorderShadowPanelKt.strokeDashParam(i: Int32(i), label: tr(BorderShadowPanelKt.StrokeDashNames[i].int32Value)), raw: "\(values[i])", enabled: on, active: fields.strokeField == Int32(i + 2), select: { fields.strokeField = Int32(i + 2) }) {
+                        state.setRow(ref: BorderShadowPanelKt.StrokeDashRefs[i], text: $0, gesture: $1)
+                    }
+                }
+            }
         }
     }
 
@@ -267,7 +299,7 @@ private struct Choices: View {
                 Press(tr(names[i]), enabled: enabled, scale: 1, action: { pick(i) }) {
                     Drawing { glyph($0, Int32(i), i == selected) }.fill().background(i == selected ? cardBg : buttonBg).rounded(4)
                 }
-                .opacity(1).allowsHitTesting(enabled)
+                .opacity(1).allowsHitTesting(enabled).accessibilityAddTraits(i == selected ? .isSelected : [])
             }
         }
         .background(buttonBg).rounded(4)

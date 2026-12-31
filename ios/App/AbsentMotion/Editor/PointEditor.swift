@@ -43,27 +43,34 @@ struct PointTopBar: View {
 struct PointPanel: View {
     let state: EditorState
     let mode: PointMode
+    @State private var tools = false
 
     var body: some View {
         let contours = state.pointContours(mode: mode)
         let contour = contours.indices.contains(Int(mode.contour)) ? contours[Int(mode.contour)] : nil
         let knot = contour.flatMap { $0.knots.indices.contains(Int(mode.point)) ? $0.knots[Int(mode.point)] : nil }
         HStack(spacing: 0) {
-            actions(contour, knot)
+            actions(contours, contour, knot)
             Am.PreviewBg.frame(width: 1)
-            Trackpad(state: state, mode: mode, contour: contour).wide()
+            Group {
+                if let shaping = mode.shaping { PointShapingBox(state: state, mode: mode, shaping: shaping, contour: contour) }
+                else if tools { PointTools(state: state, mode: mode, contours: contours) { tools = false } }
+                else { Trackpad(state: state, mode: mode, contours: contours, contour: contour) { tools = true } }
+            }
+            .wide()
             Am.PreviewBg.frame(width: 1)
-            PointList(state: state, mode: mode, contour: contour).frame(width: 59)
+            PointList(state: state, mode: mode, contours: contours, contour: contour).frame(width: 59)
         }
         .onAppear { state.keyTarget = KeyTarget(ref: VectorPathsKt.PathRef, default: "", type: "path") }
     }
 
-    private func actions(_ contour: Contour?, _ knot: Knot?) -> some View {
+    private func actions(_ contours: [Contour], _ contour: Contour?, _ knot: Knot?) -> some View {
         let closable = contour?.canToggleClosed == true
-        let curvable = knot != nil && mode.handle != .add
+        let picked = mode.multi && mode.pickCount(contours: contours) > 0
+        let curvable = mode.multi ? picked : knot != nil && mode.handle != .add
         let adding = mode.handle == .add
-        let usable = adding ? contour != nil && (contour!.endsAt(point: mode.point) || contour!.knots.count > 1) : knot != nil
-        let closed = contour?.closed == true, sharp = knot?.sharp != false
+        let usable = adding ? contour != nil && (contour!.endsAt(point: mode.point) || contour!.knots.count > 1) : mode.multi ? picked : knot != nil
+        let closed = contour?.closed == true, sharp = mode.multi ? !picked || mode.picksAreSharp(contours: contours) : knot?.sharp != false
         return VStack(spacing: 0) {
             Press(tr(R.topbar_back), action: { state.leaveDrawing() }) { Icon(ChromeIcons.shared.Back, 24).fill() }
             Press(tr(closed ? R.a11y_open_path : R.a11y_close_path), enabled: closable, action: { state.toggleClosed(mode: mode) }) { Icon(closed ? DrawingIcons.shared.PathOpen : DrawingIcons.shared.PathClosed, 24).fill() }
@@ -79,22 +86,31 @@ struct PointPanel: View {
 private struct Trackpad: View {
     let state: EditorState
     let mode: PointMode
+    let contours: [Contour]
     let contour: Contour?
+    let tools: () -> Void
 
     var body: some View {
         let adding = mode.handle == .add
         let atEnd = contour == nil || contour!.endsAt(point: mode.point)
         let both = contour.flatMap { $0.knots.indices.contains(Int(mode.point)) ? $0.knots[Int(mode.point)] : nil }.map { $0.inHandle != nil && $0.outHandle != nil } == true && (mode.handle == .in || mode.handle == .out)
+        let picked = mode.pickCount(contours: contours), empty = contour?.knots.isEmpty != false
         let hint: Int32 = !adding ? R.point_drag_to_move : state.ghostClosesPath(mode: mode, radius: Float(22 * UIScreen.main.scale)) ? R.point_tap_to_close : atEnd ? R.point_aim_next : R.point_drag_to_add
         ZStack {
             Am.PanelInset
             PadSurface(make: { TrackpadPad(state: state, mode: mode, density: $0) })
-            label(tr(hint), 13, Am.Caption).multilineTextAlignment(.center).padding(.horizontal, 20).allowsHitTesting(false)
+            label(mode.multi ? picked > 0 ? tr(R.point_multi_drag, "\(picked)") : tr(R.point_multi_hint) : tr(hint), 13, Am.Caption).multilineTextAlignment(.center).padding(.horizontal, 20).allowsHitTesting(false)
             HStack(spacing: 14) {
-                LockButton(name: tr(R.point_angle), on: mode.angleLock, visible: both) { mode.angleLock.toggle() }
-                LockButton(name: tr(R.point_distance), on: mode.distanceLock && mode.angleLock, visible: both && mode.angleLock) { mode.distanceLock.toggle() }
+                LockButton(name: tr(R.point_angle), on: mode.angleLock, visible: both && !mode.multi) { mode.angleLock.toggle() }
+                LockButton(name: tr(R.point_distance), on: mode.distanceLock && mode.angleLock, visible: both && mode.angleLock && !mode.multi) { mode.distanceLock.toggle() }
             }
             .padding(.top, 8).fill(.top)
+            HStack(spacing: 0) {
+                CornerButton(icon: DrawingIcons.shared.PickPoints, name: tr(R.point_multi_select), on: mode.multi, enabled: !empty) { state.toggleMulti(mode: mode) }
+                Spacer(minLength: 0)
+                CornerButton(icon: DrawingIcons.shared.Tune, name: tr(R.point_tools), on: false, enabled: !empty, action: tools)
+            }
+            .padding(.horizontal, 10).padding(.top, 6).fill(.top)
             HStack {
                 ContourArrow(icon: DrawingIcons.shared.Prev, name: tr(R.point_contour, "\(mode.contour)"), enabled: mode.contour > 0) { state.gotoContour(mode: mode, step: -1) }
                 label(tr(R.point_contour, "\(mode.contour + 1)"), 13, Am.Caption).multilineTextAlignment(.center).wide().allowsHitTesting(false)
@@ -102,6 +118,21 @@ private struct Trackpad: View {
             }
             .padding(.horizontal, 30).padding(.bottom, 4).fill(.bottom)
         }
+    }
+}
+
+private struct CornerButton: View {
+    let icon: ImageVector
+    let name: String
+    let on: Bool
+    let enabled: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Press(name, enabled: enabled, action: action) {
+            Icon(icon, 20, on ? Am.Accent : Am.OnDark).frame(width: 40, height: 32).background(on ? Am.FieldHi : Am.Field, in: RoundedRectangle(cornerRadius: 5)).animation(.fast, value: on)
+        }
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -135,6 +166,7 @@ private struct ContourArrow: View {
 private struct PointList: View {
     let state: EditorState
     let mode: PointMode
+    let contours: [Contour]
     let contour: Contour?
 
     var body: some View {
@@ -144,22 +176,27 @@ private struct PointList: View {
                 if knots.isEmpty { PlusCell(selected: mode.handle == .add) { state.selectAdd(mode: mode, contour: mode.contour, point: -1) } }
                 ForEach(Array(knots.enumerated()), id: \.offset) { i, k in
                     let here = Int32(i) == mode.point, number = "\(i + 1)"
+                    let on = mode.multi ? mode.isPicked(contours: contours, contour: mode.contour, point: Int32(i)) : here && mode.handle == .main
                     HStack {
-                        HandleChip(present: k.inHandle != nil, selected: here && mode.handle == .in, name: tr(R.a11y_point_handle_in, number)) { mode.point = Int32(i); mode.handle = .in }
-                        Press(tr(R.a11y_point_number, number), action: { mode.point = Int32(i); mode.handle = .main }) {
-                            label(number, 11, here && mode.handle == .main ? Am.OnAccent : Am.OnDark).lineLimit(1).frame(width: 26, height: 26).background(here && mode.handle == .main ? Am.Accent : Am.Field, in: Circle())
+                        HandleChip(present: k.inHandle != nil && !mode.multi, selected: here && mode.handle == .in, name: tr(R.a11y_point_handle_in, number)) { state.chooseHandle(mode: mode, point: Int32(i), out: false) }
+                        Press(tr(R.a11y_point_number, number), action: { choose(Int32(i)) }) {
+                            label(number, 11, on ? Am.OnAccent : Am.OnDark).lineLimit(1).frame(width: 26, height: 26).background(on ? Am.Accent : Am.Field, in: Circle())
                         }
-                        .accessibilityAddTraits(here && mode.handle == .main ? .isSelected : [])
-                        HandleChip(present: k.outHandle != nil, selected: here && mode.handle == .out, name: tr(R.a11y_point_handle_out, number)) { mode.point = Int32(i); mode.handle = .out }
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                        HandleChip(present: k.outHandle != nil && !mode.multi, selected: here && mode.handle == .out, name: tr(R.a11y_point_handle_out, number)) { state.chooseHandle(mode: mode, point: Int32(i), out: true) }
                     }
                     .frame(height: 34)
-                    if i < knots.count - 1 || contour?.closed == true || contour?.endsAt(point: Int32(i)) == true {
+                    if !mode.multi && (i < knots.count - 1 || contour?.closed == true || contour?.endsAt(point: Int32(i)) == true) {
                         PlusCell(selected: here && mode.handle == .add) { state.selectAdd(mode: mode, contour: mode.contour, point: Int32(i)) }
                     }
                 }
             }
             .padding(.horizontal, 4)
         }
+    }
+
+    private func choose(_ point: Int32) {
+        if mode.multi { state.togglePick(mode: mode, contour: mode.contour, point: point) } else { state.choosePoint(mode: mode, point: point) }
     }
 }
 

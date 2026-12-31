@@ -103,7 +103,9 @@ private class Pairing(from: RingShape, to: RingShape) {
     private companion object { val MOVES = listOf(1 to 1, 1 to 2, 2 to 1) }
 }
 
-private class Stop(val from: Double, val to: Double, val a: Pt?, val b: Pt?)
+private class Stop(val from: Double, val to: Double, val a: Pt?, val b: Pt?, val corner: Int = -1)
+
+internal class RingStop(val position: Double, val corner: Int, val from: Pt, val to: Pt, val kept: Boolean)
 
 internal fun matchRings(from: RingShape, to: RingShape, limit: Int): Pair<FloatArray, FloatArray> {
     val turned = if (from.area * to.area < 0) to.reversed() else to
@@ -113,12 +115,12 @@ internal fun matchRings(from: RingShape, to: RingShape, limit: Int): Pair<FloatA
     return mergedRings(from.simplified(max(half, limit - turned.count)), turned.simplified(max(half, limit - from.count)))
 }
 
-private fun mergedRings(from: RingShape, to: RingShape): Pair<FloatArray, FloatArray> {
+internal fun ringStops(from: RingShape, to: RingShape): List<RingStop> {
     val pairing = Pairing(from, to)
     fun away(position: Double, start: Double) = (position - start).let { if (it < 0) it + 1 else it }
     val corners = (0 until from.count).map { i ->
         val s = away(from.position(i), pairing.fromStart)
-        Stop(s, pairing.forward(s), Pt(from.x(i), from.y(i)), null)
+        Stop(s, pairing.forward(s), Pt(from.x(i), from.y(i)), null, i)
     }.sortedBy { it.from }
     val others = (0 until to.count).map { i ->
         val s = away(to.position(i), pairing.toStart)
@@ -131,20 +133,19 @@ private fun mergedRings(from: RingShape, to: RingShape): Pair<FloatArray, FloatA
         val a = corners.getOrNull(i)
         val b = others.getOrNull(j)
         stops += when {
-            a != null && b != null && abs(a.from - b.from) < SAME_PLACE && abs(a.to - b.to) < SAME_PLACE -> Stop(a.from, b.to, a.a, b.b).also { i++; j++ }
+            a != null && b != null && abs(a.from - b.from) < SAME_PLACE && abs(a.to - b.to) < SAME_PLACE -> Stop(a.from, b.to, a.a, b.b, a.corner).also { i++; j++ }
             b == null || a != null && a.from <= b.from -> a!!.also { i++ }
             else -> b.also { j++ }
         }
     }
-    val left = FloatArray(stops.size * 2)
-    val right = FloatArray(stops.size * 2)
-    stops.forEachIndexed { k, stop ->
-        val a = stop.a ?: from.at(stop.from + pairing.fromStart)
-        val b = stop.b ?: to.at(stop.to + pairing.toStart)
-        left[2 * k] = a.x
-        left[2 * k + 1] = a.y
-        right[2 * k] = b.x
-        right[2 * k + 1] = b.y
+    return stops.map { stop ->
+        val position = stop.from + pairing.fromStart
+        RingStop(position % 1, stop.corner, stop.a ?: from.at(position), stop.b ?: to.at(stop.to + pairing.toStart), stop.b != null)
     }
-    return left to right
+}
+
+private fun mergedRings(from: RingShape, to: RingShape): Pair<FloatArray, FloatArray> {
+    val stops = ringStops(from, to)
+    fun points(pick: (RingStop) -> Pt) = FloatArray(stops.size * 2) { i -> pick(stops[i / 2]).let { if (i % 2 == 0) it.x else it.y } }
+    return points { it.from } to points { it.to }
 }

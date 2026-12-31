@@ -68,6 +68,7 @@ import app.absentmotion.model.formatNumber
 import app.absentmotion.model.parseColor
 import app.absentmotion.model.shadow
 import app.absentmotion.model.stroke
+import app.absentmotion.model.strokeDashes
 import app.absentmotion.model.valueAt
 import app.absentmotion.model.withBorderAdded
 import app.absentmotion.model.withBorderDirection
@@ -121,6 +122,22 @@ internal fun BorderShadowLifetime(owner: Any, layerId: Long, panel: app.absentmo
 
 internal val StrokeSize = child("path-stroke/size")
 internal val StrokeColour = child("path-stroke/color")
+internal val StrokeDashRefs = listOf(child("path-stroke/dash"), child("path-stroke/gap"), child("path-stroke/dash-offset"))
+internal val StrokeDashNames = listOf(R.string.stroke_dash, R.string.stroke_gap, R.string.stroke_dash_offset)
+internal val StrokeLineNames = listOf(R.string.stroke_solid, R.string.stroke_dashed, R.string.stroke_dotted)
+
+internal fun strokeDashParam(i: Int, label: String) = EffectParam("StrokeDash$i", label, "float", listOf("16", "12", "0")[i], if (i == 2) -100000f else 0f, 100000f, if (i == 2) 1f else 0.1f)
+
+private fun strokeTarget(layer: Layer): KeyTarget {
+    val dashes = layer.strokeDashes
+    return when {
+        strokeField == 1 -> KeyTarget(StrokeColour, "#ff000000", "color")
+        strokeField == 2 && dashes.line == "dashed" -> KeyTarget(StrokeDashRefs[0], "16.000000")
+        strokeField == 3 && dashes.gapped -> KeyTarget(StrokeDashRefs[1], "12.000000")
+        strokeField == 4 && dashes.gapped -> KeyTarget(StrokeDashRefs[2], "0.000000")
+        else -> KeyTarget(StrokeSize, "4.000000")
+    }
+}
 internal val ShadowColour = child("shadow/color")
 internal val ShadowRefs = listOf(ShadowColour, child("shadow/size"), child("shadow/opacity"), child("shadow/offset"))
 private val ShadowTargets = listOf(KeyTarget(ShadowColour, "#ff000000", "color"), KeyTarget(ShadowRefs[1], "4.000000"),
@@ -143,7 +160,7 @@ private val ButtonBg get() = Am.PanelInset
 internal fun borderShadowTarget(layer: Layer): KeyTarget? {
     colourEditing?.let { return KeyTarget(it, String.format(java.util.Locale.US, "#%08x", colourDefault), "color") }
     return when (tab) {
-        0 -> if (layer.stroke.let { it.present && it.enabled }) (if (strokeField == 1) KeyTarget(StrokeColour, "#ff000000", "color") else KeyTarget(StrokeSize, "4.000000")) else null
+        0 -> if (layer.stroke.let { it.present && it.enabled }) strokeTarget(layer) else null
         1 -> layer.borders.getOrNull(openBorder)?.let { if (borderField == 0) KeyTarget(it.colorRef, "#ffffffff", "color") else KeyTarget(it.sizeRef, "6.000000") }
         else -> if (layer.shadow.let { it.present && it.enabled }) ShadowTargets[shadowField] else null
     }
@@ -442,6 +459,19 @@ internal fun DrawScope.capGlyph(cap: Int, lit: Boolean) {
     drawPath(body, if (lit) GlyphLit else GlyphEdge, style = Stroke(3 * u))
     drawLine(if (lit) GlyphLit else GlyphLine, Offset(nodeX, y), Offset(right - 4 * u, y), 2 * u)
     node(Offset(nodeX, y), lit, u)
+}
+
+internal fun DrawScope.lineGlyph(line: Int, lit: Boolean) {
+    val u = 1.px.toPx()
+    val left = 30 * u; val right = size.width - left; val y = size.height / 2
+    val color = if (lit) GlyphLit else GlyphFill
+    val marks = listOf(1, 3, 6)[line]
+    val step = (right - left) / marks
+    for (i in 0 until marks) {
+        val x = left + i * step
+        if (line == 2) drawCircle(color, 5 * u, Offset(x + step / 2, y))
+        else drawLine(color, Offset(x + if (line == 0) 0f else step * 0.18f, y), Offset(x + step * if (line == 0) 1f else 0.82f, y), 8 * u)
+    }
 }
 
 internal fun DrawScope.joinGlyph(join: Int, lit: Boolean) {

@@ -1015,6 +1015,20 @@ bool ShapeOutlineSvg(const std::string& sceneXml, float t, bool rounded, std::st
     return true;
 }
 
+bool CombineSvg(const std::string& first, const std::string& second, int how, std::string* svg) {
+    constexpr SkPathOp kOps[] = {kUnion_SkPathOp, kDifference_SkPathOp, kIntersect_SkPathOp, kXOR_SkPathOp};
+    if (how < 0 || how >= (int)std::size(kOps)) return false;
+    auto a = SkParsePath::FromSVGString(first.c_str());
+    auto b = SkParsePath::FromSVGString(second.c_str());
+    if (!a || !b) return false;
+    a->setFillType(SkPathFillType::kEvenOdd);
+    b->setFillType(SkPathFillType::kEvenOdd);
+    auto combined = Op(*a, *b, kOps[how]);
+    if (!combined) return false;
+    *svg = OutlineSvg(*combined);
+    return true;
+}
+
 SkPath StrokePath(const Layer& layer, const SkPath& path, float t) {
     const float width = layer.stroke.present && layer.stroke.enabled ? layer.stroke.size.get(0, t, 0) : 0;
     if (!(width > 0)) return SkPath();

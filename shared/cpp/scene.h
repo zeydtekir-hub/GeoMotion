@@ -73,8 +73,9 @@ struct Stroke {
     std::string direction;
     bool enabled = true;
     std::string cap = "round", join = "bevel", start = "none", end = "none";
+    std::string line;
     float endSize = 1.0f;
-    Anim color, size;
+    Anim color, size, dash, gap, dashOffset;
 };
 
 struct Edge {
@@ -562,6 +563,7 @@ void DrawLayerList(SkCanvas* canvas, const Scene& scene, const std::vector<Layer
 
 SkPath ShapePath(const Layer& layer, float t, bool rounded = true);
 bool ShapeOutlineSvg(const std::string& sceneXml, float t, bool rounded, std::string* svg);
+bool CombineSvg(const std::string& first, const std::string& second, int how, std::string* svg);
 SkRect CroppedBox(const Layer& layer, float t, size_t before);
 SkPath Cropped(const Layer& layer, float t, const SkPath& path, size_t before = SIZE_MAX);
 SkPath StrokePath(const Layer& layer, const SkPath& path, float t);

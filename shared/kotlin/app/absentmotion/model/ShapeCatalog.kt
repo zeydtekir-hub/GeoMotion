@@ -62,6 +62,13 @@ object ShapeOutlines {
         return native(XmlNode("scene", mapOf("width" to "1", "height" to "1"), listOf(inputs)).toXml(), layer.t, rounded)
     }
 
+    var combine: (first: String, second: String, how: Int) -> String? = { first, second, how -> NativeEngine.combineOutlines(first, second, how) }
+
+    fun drawn(layer: Layer): String? {
+        val shape = XmlNode("shape", layer.node.attrs.filterKeys { it in INPUTS || it == "outlineMark" }, layer.node.children.filter { it.name == "property" || it.name == "path" })
+        return native(XmlNode("scene", mapOf("width" to "1", "height" to "1"), listOf(shape)).toXml(), layer.t, true)
+    }
+
     private val INPUTS = setOf("id", "s", "outlineShape", "startTime", "endTime")
 }
 

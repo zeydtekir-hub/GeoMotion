@@ -122,5 +122,6 @@ class NativeEngine(backend: Backend = Backend.GANESH, processor: Boolean = false
         fun blipTimes(text: String, speed: Float, pause: Float, every: Int): FloatArray = DesktopNative.blipTimes(text, speed, pause, every)
         fun captionCpuLevel(): Int = 0
         fun shapeOutline(scene: String, t: Float, rounded: Boolean): String? = DesktopNative.shapeOutline(scene, t, rounded)
+        fun combineOutlines(first: String, second: String, how: Int): String? = DesktopNative.combineOutlines(first, second, how)
     }
 }

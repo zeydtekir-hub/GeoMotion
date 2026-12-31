@@ -32,7 +32,7 @@ data class Border(val index: Int, val enabled: Boolean, val direction: String, v
     val sizeRef get() = PropRef(PropRef.Kind.Child, "border[$index]/size")
 }
 
-private fun Layer.number(path: String, fallback: Float): Float =
+internal fun Layer.number(path: String, fallback: Float): Float =
     element(PropRef(PropRef.Kind.Child, path))?.valueAt(t)?.finiteFloat() ?: fallback
 
 private fun Layer.colour(path: String, fallback: Int): Int =

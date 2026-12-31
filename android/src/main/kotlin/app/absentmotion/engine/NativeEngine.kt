@@ -168,6 +168,8 @@ class NativeEngine(internal val backend: Backend) : AutoCloseable {
 
         fun shapeOutline(scene: String, t: Float, rounded: Boolean): String? = nativeShapeOutline(scene.toByteArray(), t, rounded)
 
+        fun combineOutlines(first: String, second: String, how: Int): String? = nativeCombineOutlines(first, second, how)
+
         fun vulkanDevice(): String? = nativeVulkanDevice()
 
         fun frameDebug(poison: Int): IntArray = nativeFrameDebug(poison)
@@ -181,6 +183,7 @@ class NativeEngine(internal val backend: Backend) : AutoCloseable {
 
         @JvmStatic private external fun nativeCreate(backend: Int): Long
         @JvmStatic private external fun nativeShapeOutline(scene: ByteArray, t: Float, rounded: Boolean): String?
+        @JvmStatic private external fun nativeCombineOutlines(first: String, second: String, how: Int): String?
         @JvmStatic private external fun nativeSetPipelineDir(dir: String)
         @JvmStatic private external fun nativeDestroy(engine: Long)
         @JvmStatic private external fun nativeWorked(): Long

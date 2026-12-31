@@ -75,6 +75,7 @@ object DesktopNative {
     fun ease(easing: String, u: Float): Float = jni { Java_app_absentmotion_pc_engine_DesktopNative_ease(jniEnv, null, s(easing), u) }
     fun fontOpens(data: ByteArray, faces: Int): Boolean = jni { Java_app_absentmotion_pc_engine_DesktopNative_fontOpens(jniEnv, null, b(data), faces).jni() }
     fun shapeOutline(scene: String, t: Float, rounded: Boolean): String? = jni { jniText(Java_app_absentmotion_pc_engine_DesktopNative_shapeOutline(jniEnv, null, s(scene), t, rounded.jni())) }
+    fun combineOutlines(first: String, second: String, how: Int): String? = jni { jniText(Java_app_absentmotion_pc_engine_DesktopNative_combineOutlines(jniEnv, null, s(first), s(second), how)) }
     fun encodeWebp(rgba: ByteArray, width: Int, height: Int, quality: Int, lossless: Boolean): ByteArray? = jni { jniBytes(Java_app_absentmotion_pc_engine_DesktopNative_encodeWebp(jniEnv, null, b(rgba), width, height, quality, lossless.jni())) }
     fun ffampVideoOpen(path: String): Long = jni { Java_app_absentmotion_pc_engine_DesktopNative_ffampVideoOpen(jniEnv, null, s(path)) }
     fun ffampVideoInfo(video: Long): DoubleArray = jniDoubles(Java_app_absentmotion_pc_engine_DesktopNative_ffampVideoInfo(jniEnv, null, video)) ?: DoubleArray(0)

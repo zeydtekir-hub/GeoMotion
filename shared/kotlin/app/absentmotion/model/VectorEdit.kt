@@ -24,20 +24,20 @@ fun Contour.withHandleMoved(i: Int, handle: Handle, to: Pt, angleLock: Boolean, 
 
 fun Contour.withHandlesPulled(i: Int, to: Pt) = copy(knots = knots.replaced(i) { k -> Knot(k.p, k.p * 2f - to, to) })
 
-fun Contour.withPointCurveToggled(i: Int): Contour = copy(
-    knots = knots.replaced(i) { k ->
-        if (!k.sharp) return@replaced Knot(k.p)
-        val n = knots.size
-        val prev = knots.getOrNull(if (i > 0) i - 1 else if (closed) n - 1 else -1)?.p
-        val next = knots.getOrNull(if (i < n - 1) i + 1 else if (closed) 0 else -1)?.p
-        val direction = ((next ?: k.p) - (prev ?: k.p)).let { if (it.length < 1e-4f) Pt(1f, 0f) else it * (1f / it.length) }
-        Knot(
-            k.p,
-            prev?.let { k.p - direction * (k.p.distanceTo(it) / 3f) },
-            next?.let { k.p + direction * (k.p.distanceTo(it) / 3f) },
-        )
-    },
-)
+fun Contour.withPointCurveToggled(i: Int): Contour = copy(knots = knots.replaced(i) { k -> if (k.sharp) smoothKnot(i) else Knot(k.p) })
+
+internal fun Contour.smoothKnot(i: Int): Knot {
+    val n = knots.size
+    val p = knots[i].p
+    val prev = knots.getOrNull(if (i > 0) i - 1 else if (closed) n - 1 else -1)?.p
+    val next = knots.getOrNull(if (i < n - 1) i + 1 else if (closed) 0 else -1)?.p
+    val direction = ((next ?: p) - (prev ?: p)).let { if (it.length < 1e-4f) Pt(1f, 0f) else it * (1f / it.length) }
+    return Knot(
+        p,
+        prev?.let { p - direction * (p.distanceTo(it) / 3f) },
+        next?.let { p + direction * (p.distanceTo(it) / 3f) },
+    )
+}
 
 fun Contour.withPointRemoved(i: Int) = copy(knots = knots.filterIndexed { j, _ -> j != i }, closed = closed && knots.size > 3)
 

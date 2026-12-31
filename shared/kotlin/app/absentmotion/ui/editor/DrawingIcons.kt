@@ -96,6 +96,33 @@ internal object DrawingIcons {
         stroke("M9 18L15 12L9 6", 2.2f)
     }
 
+    val PickPoints = vec("PickPoints", 24f, 24f, 24f, 24f) {
+        stroke("M5.5 5.5L18.5 5.5M5.5 5.5L5.5 18.5", 1.4f, 0.5f)
+        stroke("M12.5 17L15.5 20L21 13.5", 2f)
+        fill("M2.5 5.5A3 3 0 1 0 8.5 5.5A3 3 0 1 0 2.5 5.5ZM15.5 5.5A3 3 0 1 0 21.5 5.5A3 3 0 1 0 15.5 5.5ZM2.5 18.5A3 3 0 1 0 8.5 18.5A3 3 0 1 0 2.5 18.5Z")
+    }
+
+    val RoundCorner = vec("RoundCorner", 24f, 24f, 24f, 24f) {
+        stroke("M4 4L20 4L20 20", 1.4f, 0.4f)
+        stroke("M4 4L8 4A12 12 0 0 1 20 16L20 20", 2f)
+    }
+
+    val Simplify = vec("Simplify", 24f, 24f, 24f, 24f) {
+        stroke("M4 17L7 11L10 13L12.5 7L16 9L20 6", 1.4f, 0.4f)
+        stroke("M4 18C8 9 13 8 20 6", 2f)
+        fill("M1.8 18A2.2 2.2 0 1 0 6.2 18A2.2 2.2 0 1 0 1.8 18ZM17.8 6A2.2 2.2 0 1 0 22.2 6A2.2 2.2 0 1 0 17.8 6Z")
+    }
+
+    val MirrorAcross = vec("MirrorAcross", 24f, 24f, 24f, 24f) {
+        stroke("M12 3L12 21", 1.4f, 0.5f)
+        stroke("M9 6L9 18L2.5 18ZM15 6L15 18L21.5 18Z", 1.7f)
+    }
+
+    val MirrorDown = vec("MirrorDown", 24f, 24f, 24f, 24f) {
+        stroke("M3 12L21 12", 1.4f, 0.5f)
+        stroke("M6 9L18 9L18 2.5ZM6 15L18 15L18 21.5Z", 1.7f)
+    }
+
     val AngleLock = vec("AngleLock", 26f, 25f, 26f, 25f) {
         stroke("M4.39 8.485A9.5 9.5 0 0 1 21.61 8.485M21.61 16.515A9.5 9.5 0 0 1 4.39 16.515", 1.3f)
         stroke("M5.5 12.5H20.5", 1.2f, 0.3f)

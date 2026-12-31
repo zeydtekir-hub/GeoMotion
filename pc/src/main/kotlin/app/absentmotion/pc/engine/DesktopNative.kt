@@ -115,6 +115,7 @@ object DesktopNative {
     external fun ease(easing: String, u: Float): Float
     external fun fontOpens(data: ByteArray, faces: Int): Boolean
     external fun shapeOutline(scene: String, t: Float, rounded: Boolean): String?
+    external fun combineOutlines(first: String, second: String, how: Int): String?
     external fun encodeWebp(rgba: ByteArray, width: Int, height: Int, quality: Int, lossless: Boolean): ByteArray?
     external fun ffampVideoOpen(path: String): Long
     external fun ffampVideoInfo(video: Long): DoubleArray

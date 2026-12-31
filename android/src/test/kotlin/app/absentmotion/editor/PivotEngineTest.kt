@@ -28,6 +28,7 @@ object PivotEngine {
     @JvmStatic external fun nativePlaces(xml: String, ids: LongArray, times: DoubleArray): FloatArray?
     @JvmStatic external fun nativeSelectionQuad(xml: String, id: Long, t: Double): FloatArray?
     @JvmStatic external fun nativeShapeOutline(xml: String, t: Float, rounded: Boolean): String?
+    @JvmStatic external fun nativeCombineOutlines(first: String, second: String, how: Int): String?
     @JvmStatic external fun nativeShapeHits(xml: String, t: Float, points: FloatArray): BooleanArray?
     @JvmStatic external fun nativeLayerBounds(xml: String, id: Long, t: Double): FloatArray?
     @JvmStatic external fun nativeHits(xml: String, t: Double, points: FloatArray): LongArray?

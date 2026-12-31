@@ -1,4 +1,5 @@
 #include "drawing.h"
+#include "dashes.h"
 #include "numbers.h"
 
 #include <algorithm>
@@ -381,25 +382,55 @@ SkPath DrawingProgressPath(const Layer& layer, const SkPath& path, float t) {
     return b.detach();
 }
 
+float TrimmedShare(const Layer& layer, const SkPath& path, float t) {
+    const Reveal r = RevealOf(layer, t);
+    if (!(r.start > 0) || r.end <= r.start) return 0;
+    float total = 0;
+    SkPathMeasure measure(path, false);
+    do total += measure.getLength(); while (measure.nextContour());
+    SkPathMeasure pieces(path, false);
+    float at = 0;
+    do {
+        const float length = pieces.getLength(), lo = std::max(r.start * total - at, 0.0f), hi = std::min(r.end * total - at, length);
+        if (hi > lo) return lo / (hi - lo);
+        at += length;
+    } while (pieces.nextContour());
+    return 0;
+}
+
 SkPath TaperedStroke(const Layer& layer, const SkPath& path, float width, float t) {
+    constexpr int kMostDashes = 2000;
     const Reveal r = RevealOf(layer, t);
     if (!r.tapered || r.drawingsOnly || !(width > 0)) return SkPath();
     SkPathBuilder out;
+    Dashes dashes;
+    if (Dashed(layer)) {
+        float total = 0;
+        SkPathMeasure measure(path, false);
+        do total += measure.getLength(); while (measure.nextContour());
+        dashes = DashesOf(layer, width, t, true).within(total, kMostDashes);
+    }
     SkPathMeasure contours(path, false);
+    bool first = true;
     do {
         const float length = contours.getLength();
         if (!(length > 0)) continue;
-        const int pieces = std::clamp((int)std::ceil(length / std::max(width / 4, 1.5f)), 8, 600);
-        std::vector<SkPoint> pts;
-        std::vector<float> radius;
-        for (int i = 0; i <= pieces; i++) {
-            const float u = (float)i / pieces;
-            SkPoint p;
-            if (!contours.getPosTan(u * length, &p, nullptr)) continue;
-            pts.push_back(p);
-            radius.push_back(std::max(0.01f, width / 2 * Taper(r, u)));
-        }
-        if (!pts.empty()) out.addPath(Band(pts, radius));
+        const auto band = [&](float from, float span, int fewest, int most) {
+            const int pieces = std::clamp((int)std::ceil(span / std::max(width / 4, 1.5f)), fewest, most);
+            std::vector<SkPoint> pts;
+            std::vector<float> radius;
+            for (int i = 0; i <= pieces; i++) {
+                const float whole = from / length + (float)i / std::max(pieces, 1) * (span / length), u = whole > 1 ? whole - 1 : whole;
+                SkPoint p;
+                if (!contours.getPosTan(u * length, &p, nullptr)) continue;
+                pts.push_back(p);
+                radius.push_back(std::max(0.01f, width / 2 * Taper(r, u)));
+            }
+            if (!pts.empty()) out.addPath(Band(pts, radius));
+        };
+        if (!Dashed(layer)) band(0, length, 8, 600);
+        else for (const Dash& d : dashes.along(length, contours.isClosed(), first)) band(d.from, d.length, d.length > 0 ? 1 : 0, 60);
+        first = false;
     } while (contours.nextContour());
     return out.detach();
 }

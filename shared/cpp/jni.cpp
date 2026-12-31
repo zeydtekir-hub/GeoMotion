@@ -366,6 +366,16 @@ JNIEXPORT jstring JNICALL JNI_FN(nativeShapeOutline)(JNIEnv* env, jclass, jbyteA
     return env->NewStringUTF(svg.c_str());
 }
 
+JNIEXPORT jstring JNICALL JNI_FN(nativeCombineOutlines)(JNIEnv* env, jclass, jstring first, jstring second, jint how) {
+    const char* a = env->GetStringUTFChars(first, nullptr);
+    const char* b = env->GetStringUTFChars(second, nullptr);
+    std::string svg;
+    const bool made = a && b && am::CombineSvg(a, b, how, &svg);
+    if (a) env->ReleaseStringUTFChars(first, a);
+    if (b) env->ReleaseStringUTFChars(second, b);
+    return made ? env->NewStringUTF(svg.c_str()) : nullptr;
+}
+
 JNIEXPORT jboolean JNICALL JNI_FN(nativeFontOpens)(JNIEnv* env, jclass, jbyteArray data, jint faces) {
     std::vector<jbyte> bytes((size_t)env->GetArrayLength(data));
     env->GetByteArrayRegion(data, 0, (jsize)bytes.size(), bytes.data());

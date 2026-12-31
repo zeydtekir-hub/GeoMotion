@@ -9,6 +9,7 @@ struct MultiBar: View {
     @State private var transition: [Cut]?
     @State private var animation: Set<Int64>?
     @State private var stretch: Set<Int64>?
+    @State private var combining: Set<Int64>?
     @State private var more = false
     @State private var styleOpen = false
     @State private var moreAt = CGRect.zero
@@ -45,6 +46,7 @@ struct MultiBar: View {
         .layer(transition) { cuts in TransitionSheet(state: state, pairs: cuts) { transition = nil } }
         .layer(animation) { ids in AnimationSheet(state: state, ids: ids) { animation = nil } }
         .layer(stretch) { ids in StretchSheet(state: state, ids: ids) { stretch = nil } }
+        .layer(combining) { ids in CombineSheet(state: state, ids: ids) { combining = nil } }
     }
 
     @ViewBuilder private func rows(_ layers: [Layer]) -> some View {
@@ -89,6 +91,12 @@ struct MultiBar: View {
                 closeMore()
                 state.playing = false
                 stretch = Set(layers.map(\.id))
+            }
+            let shapes = layers.filter { $0.isSolidShape }
+            MenuRow(tr(R.combine_title), enabled: shapes.count > 1, icon: OutlineIcons.shared.Unite, sub: shapes.count > 1 ? nil : tr(R.combine_two)) {
+                closeMore()
+                state.playing = false
+                combining = Set(shapes.map(\.id))
             }
             MenuRow(tr(R.structure_in_a_row), enabled: layers.count > 1, icon: SelectionIcons.shared.InARow, sub: spread && layers.count < 2 ? tr(R.desk_needs_two_layers) : nil) { closeMore(); state.putInARow() }
         }

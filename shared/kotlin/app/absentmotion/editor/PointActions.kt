@@ -20,11 +20,11 @@ import app.absentmotion.model.withPointRemoved
 fun EditorState.pointContours(mode: PointMode): List<Contour> =
     (scene.layerAt(mode.layerId, sampleMs, drawn = true)?.contours ?: emptyList()).withEmptyTail(mode.contour)
 
-private fun EditorState.change(mode: PointMode, key: Any? = null, change: (List<Contour>) -> List<Contour>) {
+internal fun EditorState.change(mode: PointMode, key: Any? = null, change: (List<Contour>) -> List<Contour>) {
     edit(key) { s -> s.update(mode.layerId, sampleMs, drawn = true) { l -> l.withContoursAt(change((l.contours ?: emptyList()).withEmptyTail(mode.contour))) } }
 }
 
-private fun EditorState.reshape(mode: PointMode, change: (List<Contour>) -> List<Contour>) {
+internal fun EditorState.reshape(mode: PointMode, change: (List<Contour>) -> List<Contour>) {
     edit { s -> s.update(mode.layerId, sampleMs, drawn = true) { l -> l.withEveryShape { change(it.withEmptyTail(mode.contour)) } } }
 }
 
@@ -55,6 +55,7 @@ fun Pt.dragged(screenDelta: Pt, previewScale: Float, toScene: (Pt) -> Pt, toLaye
 
 fun EditorState.moveSelectedTo(mode: PointMode, to: Pt, key: Any? = "point-drag", free: Boolean = false) {
     if (mode.handle == Handle.Add) return
+    if (mode.multi) return movePicks(mode, to, key)
     change(mode, key) { list ->
         val c = list.getOrNull(mode.contour) ?: return@change list
         val k = c.knots.getOrNull(mode.point) ?: return@change list
@@ -83,6 +84,7 @@ fun EditorState.closePath(mode: PointMode) {
 
 fun EditorState.toggleCurve(mode: PointMode) {
     if (mode.handle == Handle.Add) return
+    if (mode.multi) return togglePickedCurves(mode)
     change(mode) { list ->
         val c = list.getOrNull(mode.contour)?.takeIf { mode.point in it.knots.indices } ?: return@change list
         list.replaced(mode.contour, c.withPointCurveToggled(mode.point))
@@ -101,6 +103,7 @@ fun EditorState.toggleClosed(mode: PointMode) {
 val Contour.canToggleClosed: Boolean get() = knots.size >= 2
 
 fun EditorState.deletePoint(mode: PointMode) {
+    if (mode.multi) return deletePicks(mode)
     var selectContour = mode.contour
     var selectPoint = mode.point
     reshape(mode) { list ->
@@ -124,6 +127,7 @@ fun EditorState.deletePoint(mode: PointMode) {
 fun Contour.endsAt(point: Int): Boolean = !closed && point >= knots.lastIndex
 
 fun EditorState.selectAdd(mode: PointMode, contour: Int, point: Int) {
+    mode.leaveMulti()
     mode.contour = contour
     mode.point = point
     mode.handle = Handle.Add
@@ -157,6 +161,7 @@ fun EditorState.gotoContour(mode: PointMode, step: Int) {
     if (next < 0) return
     if (next >= list.size) {
         if (list.last().knots.isEmpty()) return
+        mode.leaveMulti()
         mode.contour = list.size
         mode.point = -1
         mode.handle = Handle.Add
@@ -166,4 +171,5 @@ fun EditorState.gotoContour(mode: PointMode, step: Int) {
     mode.contour = next
     val c = list[next]
     if (c.knots.isEmpty()) { mode.point = -1; mode.handle = Handle.Add } else { mode.point = 0; mode.handle = Handle.Main }
+    renewShaping(mode)
 }

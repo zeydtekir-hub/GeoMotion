@@ -101,7 +101,8 @@ class MorphActionsTest {
         assertNull(scene.withMorph(-1, target(false), 0, 60))
         assertNull(scene.update(id) { it.withLock("all") }.withMorph(id, target(false), 0, 60))
         val morphed = scene.withMorph(id, target(false), 0, 60)!!
-        assertNull(morphed.withMorph(id, target(false), 60, 120))
+        assertNull(morphed.withMorph(id, target(false), 30, 120))
+        assertEquals(3, morphed.withMorph(id, target(true), 60, 120)!!.layer(id)!!.shapeKeys.size)
         assertFalse(scene.layer(id)!!.isShapeAnimated)
     }
 }

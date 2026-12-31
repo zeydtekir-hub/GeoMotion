@@ -1,9 +1,11 @@
 package app.absentmotion.editor
 
+import app.absentmotion.model.CURVE_TOLERANCE
 import app.absentmotion.model.Scene
 import app.absentmotion.model.WorldAtlas
 import app.absentmotion.model.WorldCountry
 import app.absentmotion.model.WorldFrame
+import app.absentmotion.model.shapeKeys
 import app.absentmotion.model.withMorph
 
 fun WorldAtlas.morphTarget(from: WorldCountry, to: WorldCountry, frame: WorldFrame, travels: Boolean): List<FloatArray>? {
@@ -12,11 +14,12 @@ fun WorldAtlas.morphTarget(from: WorldCountry, to: WorldCountry, frame: WorldFra
     return target.rings.map { ring -> FloatArray(ring.size) { ring[it] - if (it % 2 == 0) origin.x else origin.y } }
 }
 
-fun Scene.withMorph(id: Long, target: List<FloatArray>, firstFrame: Int, lastFrame: Int, easing: String? = null): Scene? {
+fun Scene.withMorph(id: Long, target: List<FloatArray>, firstFrame: Int, lastFrame: Int, easing: String? = null, tolerance: Float = CURVE_TOLERANCE): Scene? {
     val layer = layer(id) ?: return null
     if (layer.locked || layer.kind != "shape") return null
     fun time(frame: Int) = layer.at(frameStart(frame), fps, drawn = true).t.coerceIn(0f, 1f)
-    val morphed = layer.withMorph(target, time(firstFrame), time(lastFrame), easing) ?: return null
+    val start = layer.shapeKeys.lastOrNull()?.t?.takeIf { frameAt(layer.timeOf(it)) == firstFrame } ?: time(firstFrame)
+    val morphed = layer.withMorph(target, start, time(lastFrame), easing, tolerance) ?: return null
     return update(id) { it.copy(node = morphed.node) }
 }
 
@@ -33,4 +36,4 @@ internal fun Scene.withWorldMorph(atlas: WorldAtlas, frame: WorldFrame, look: Wo
     return morphed.update(id) { it.withLabel(label) } to id
 }
 
-private const val MORPH_EASING = "cubicBezier 0.42 0.0 0.58 1.0"
+internal const val MORPH_EASING = "cubicBezier 0.42 0.0 0.58 1.0"

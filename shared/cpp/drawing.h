@@ -20,6 +20,7 @@ void DrawBrushMask(SkCanvas* canvas, const Layer& layer);
 SkPath DrawingBounds(const Layer& layer);
 SkPath DrawingStrokes(const Layer& layer);
 SkPath DrawingProgressPath(const Layer& layer, const SkPath& path, float t);
+float TrimmedShare(const Layer& layer, const SkPath& path, float t);
 SkPath TaperedStroke(const Layer& layer, const SkPath& path, float width, float t);
 bool DrawingContains(const Layer& layer, SkPoint local);
 

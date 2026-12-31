@@ -665,6 +665,10 @@ bool ParseLayer(const XmlNode& node, int fps, Layer* out) {
         l.stroke.endSize = endSize ? strtof(endSize, nullptr) : 1.0f;
         l.stroke.color = ParseAnim(stroke->child("color"));
         l.stroke.size = ParseAnim(stroke->child("size"));
+        l.stroke.line = StrAttr(*stroke, "line");
+        l.stroke.dash = ParseAnim(stroke->child("dash"));
+        l.stroke.gap = ParseAnim(stroke->child("gap"));
+        l.stroke.dashOffset = ParseAnim(stroke->child("dash-offset"));
     }
     for (const auto& c : n->children) {
         if (c->name == "effect") {
