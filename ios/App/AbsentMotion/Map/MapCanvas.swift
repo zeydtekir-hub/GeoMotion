@@ -23,6 +23,8 @@ final class MapStage {
         }
     }
 
+    func leaveWorld() { whole = false }
+
     func show(_ place: MapPlace) {
         whole = false
         DispatchQueue.main.async { [self] in center(place) }

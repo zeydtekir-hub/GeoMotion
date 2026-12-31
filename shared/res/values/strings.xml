@@ -3995,4 +3995,11 @@
     <string name="morph_open">Only closed shapes can be morphed. Close the open line first.</string>
     <string name="morph_rounded">This layer has path keyframes and rounded corners. Set Round corners to 0 first.</string>
     <string name="morph_failed">These shapes cannot be morphed.</string>
+    <string name="map_move_beat">Beat move</string>
+    <string name="map_move_none">Still</string>
+    <string name="map_move_tempo">Tempo: %1$d BPM</string>
+    <string name="map_move_marks">Follows your beat marks</string>
+    <string name="map_move_hint">The view above is the start. The camera then pulls back for 4 beats, so zoom in close on your country. Very large views start a little closer.</string>
+    <string name="map_move_layer">Map camera</string>
+    <string name="map_detail_layer">Map, close-up</string>
 </resources>

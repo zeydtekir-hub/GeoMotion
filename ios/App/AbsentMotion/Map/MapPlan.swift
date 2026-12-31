@@ -78,4 +78,14 @@ struct MapPlan {
 
 extension MapArea {
     static func world(ratio: Double) -> MapArea { MapArea(x: 0, y: max(0.6925 - ratio, 0), width: 1, height: ratio) }
+
+    func beginning(reach: Double) -> MapArea {
+        let middle = y + height / 2
+        let share = min(1, 1 / (width * reach), max(2 * min(middle, 1 - middle), 0.02) / (height * reach))
+        return grown(share)
+    }
+
+    func grown(_ factor: Double) -> MapArea {
+        MapArea(x: x + width * (1 - factor) / 2, y: y + height * (1 - factor) / 2, width: width * factor, height: height * factor)
+    }
 }

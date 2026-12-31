@@ -13,8 +13,20 @@ internal fun Scene.withMap(map: MediaDeclaration, credit: MediaDeclaration, fram
 
 fun EditorState.addMap(map: MediaDeclaration, credit: MediaDeclaration, label: String): Boolean {
     val at = landingFrame()
-    val (made, id) = scene.withMap(map, credit, at, settings.defaultLayerDuration, label, AppText.get(R.string.map_credit_layer)) ?: return false
-    edit { made }
+    return show(scene.withMap(map, credit, at, settings.defaultLayerDuration, label, AppText.get(R.string.map_credit_layer)), at)
+}
+
+fun EditorState.addMovingMap(pictures: MapPictures, label: String, bpm: Int): Boolean {
+    val at = landingFrame()
+    val names = MapNames(label, AppText.get(R.string.map_detail_layer), AppText.get(R.string.map_credit_layer), AppText.get(R.string.map_move_layer))
+    return show(scene.withMovingMap(pictures, at, MapMove.markedBeats(scene, at) ?: MapMove.countedBeats(scene, at, bpm), names), at)
+}
+
+val EditorState.mapFollowsMarks: Boolean get() = MapMove.markedBeats(scene, landingFrame()) != null
+
+private fun EditorState.show(made: Pair<Scene, Long>?, at: Int): Boolean {
+    val (next, id) = made ?: return false
+    edit { next }
     if (at != frame) frame = at
     selectedId = id
     panel = EditorPanel.Tools

@@ -3959,4 +3959,11 @@
     <string name="morph_open">Nur geschlossene Formen lassen sich verwandeln. Schließe zuerst die offene Linie.</string>
     <string name="morph_rounded">Diese Ebene hat Pfad-Keyframes und runde Ecken. Stelle „Ecken abrunden“ zuerst auf 0.</string>
     <string name="morph_failed">Diese Formen lassen sich nicht verwandeln.</string>
+    <string name="map_move_beat">Beat-Fahrt</string>
+    <string name="map_move_none">Ohne Bewegung</string>
+    <string name="map_move_tempo">Tempo: %1$d BPM</string>
+    <string name="map_move_marks">Folgt deinen Beat-Markierungen</string>
+    <string name="map_move_hint">Der Ausschnitt oben ist der Anfang. Danach fährt die Kamera 4 Beats lang heraus, also zoome nah an dein Land. Sehr große Ausschnitte beginnen etwas näher.</string>
+    <string name="map_move_layer">Kartenkamera</string>
+    <string name="map_detail_layer">Karte, Nahaufnahme</string>
 </resources>

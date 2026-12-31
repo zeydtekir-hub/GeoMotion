@@ -1,4 +1,5 @@
 @testable import AbsentMotion
+import AmApp
 import UIKit
 import XCTest
 
@@ -74,5 +75,73 @@ final class MapTests: XCTestCase {
         XCTAssertGreaterThan(alpha(40, 1870), 0)
         XCTAssertGreaterThan(alpha(1040, 1880), 0)
         XCTAssertEqual(alpha(540, 960), 0)
+    }
+
+    func testTheMoveStartsAtTheChosenViewAndStaysInTheWorld() {
+        for (width, height) in [(1080, 1920), (1920, 1080), (1080, 1080)] {
+            let ratio = Double(height) / Double(width)
+            for part in [0.0005, 0.02, 0.2, 1] {
+                for middle in [0.1, 0.35, 0.8] {
+                    let area = MapArea(x: 0.5, y: middle - part * ratio / 2, width: part, height: part * ratio)
+                    let stages = MapScreen.stages(of: area, sceneWidth: width, sceneHeight: height)
+                    XCTAssertEqual(stages.count, 2)
+                    for stage in stages {
+                        XCTAssertGreaterThanOrEqual(stage.y, -0.0001)
+                        XCTAssertLessThanOrEqual(stage.y + stage.height, 1.0001)
+                        XCTAssertLessThanOrEqual(stage.width, 1.0001)
+                        XCTAssertEqual(stage.x + stage.width / 2, area.x + area.width / 2, accuracy: 0.00001)
+                        XCTAssertEqual(stage.y + stage.height / 2, middle, accuracy: 0.00001)
+                    }
+                    XCTAssertGreaterThan(stages[0].width, stages[1].width)
+                    XCTAssertLessThanOrEqual(MapPlan(area: stages[0], width: 2304, height: 4096).tiles.count, 120)
+                }
+            }
+            let area = MapArea(x: 0.55, y: 0.37, width: 0.02, height: 0.02 * ratio), stages = MapScreen.stages(of: area, sceneWidth: width, sceneHeight: height)
+            XCTAssertEqual(stages[0].width, 0.02 * Double(MapMove.shared.wide(width: Int32(width), height: Int32(height))), accuracy: 0.00001)
+        }
+    }
+
+    private func ground(_ area: MapArea, _ size: (width: Int, height: Int)) throws -> CGImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let cell = 0.01, frame = CGSize(width: size.width, height: size.height)
+        let image = UIGraphicsImageRenderer(size: frame, format: format).image { context in
+            for row in Int(area.y / cell)...Int((area.y + area.height) / cell) {
+                for column in Int(area.x / cell)...Int((area.x + area.width) / cell) {
+                    let left = (Double(column) * cell - area.x) / area.width * frame.width, top = (Double(row) * cell - area.y) / area.height * frame.height
+                    let box = CGRect(x: left, y: top, width: cell / area.width * frame.width, height: cell / area.height * frame.height)
+                    UIColor(hue: CGFloat((row * 7 + column * 3) % 12) / 12, saturation: 0.5, brightness: 0.55, alpha: 1).setFill()
+                    context.fill(box)
+                    UIColor.white.setStroke()
+                    UIBezierPath(ovalIn: box.insetBy(dx: box.width * 0.2, dy: box.height * 0.2)).stroke()
+                    ("\(column)·\(row)" as NSString).draw(at: CGPoint(x: box.midX - box.width * 0.18, y: box.midY - box.width * 0.08), withAttributes: [.font: UIFont.boldSystemFont(ofSize: box.width * 0.13), .foregroundColor: UIColor.white])
+                }
+            }
+        }
+        return try XCTUnwrap(image.cgImage)
+    }
+
+    @MainActor
+    func testTheMovingMapIsShownByTheEngine() async throws {
+        let app = try XCTUnwrap(IosHost.shared.state)
+        let id = app.store.create(scene: AmApp.Scene.companion.parse(xml: "<scene width=\"1080\" height=\"1440\" fps=\"60\" totalTime=\"3000\"></scene>"))
+        try await app.open(id: id)
+        let editor = try XCTUnwrap(app.editor), host = EditorHost(state: editor)
+        let area = MapArea(x: 0.5, y: 0.35, width: 0.03, height: 0.04)
+        let size = MapPlan.size(sceneWidth: 1080, sceneHeight: 1440, quality: .zoom)
+        let pictures = try MapScreen.stages(of: area, sceneWidth: 1080, sceneHeight: 1440).map { try ground($0, size) }
+        let files = try MapFiles.write(pictures, credit: MapCredit.picture(width: 1080, height: 1440))
+        let added = await withCheckedContinuation { done in
+            MapHost.shared.add(state: editor, scope: host.scope, maps: files.maps.map(\.path), credit: files.credit.path, label: "Map", bpm: 87) { done.resume(returning: $0.boolValue) }
+        }
+        XCTAssertTrue(added)
+        XCTAssertEqual(editor.scene.layers.count, 4)
+        XCTAssertEqual(editor.scene.layers.first?.kind, "nullobj")
+        for frame in [0, 3, 30, 41, 60, 82, 120, 150, 164] {
+            editor.frame = Int32(frame)
+            try await photograph(world: "move-\(frame)")
+        }
+        try await app.close()
+        app.store.delete(id: id, aiDir: nil, keep: false)
     }
 }

@@ -23,6 +23,8 @@ struct MapScreen: View {
     @State private var query = ""
     @State private var places: [MapPlace] = []
     @State private var picked: MapPlace?
+    @AppStorage("map.moves") private var moves = true
+    @AppStorage("map.bpm") private var bpm = Int(MapMove.shared.BPM)
     @State private var quality = MapQuality.quad
     @State private var progress: Double?
     @State private var work: Task<Void, Never>?
@@ -57,10 +59,10 @@ struct MapScreen: View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
                 SearchField($search, hint: tr(R.map_search)).frame(height: 38)
-                Press(tr(R.world_whole), enabled: progress == nil, scale: 0.96, action: { places = []; picked = nil; search = ""; notice = nil; stage.showWorld() }) {
+                if !moves { Press(tr(R.world_whole), enabled: progress == nil, scale: 0.96, action: { places = []; picked = nil; search = ""; notice = nil; stage.showWorld() }) {
                     label(tr(R.world_whole), 13, stage.whole ? Am.OnAccent : Am.OnDark, .bold).lineLimit(1).padding(.horizontal, 12).frame(height: 38).background(stage.whole ? Am.Accent : Am.Field, in: Capsule())
                 }
-                .accessibilityAddTraits(stage.whole ? .isSelected : [])
+                .accessibilityAddTraits(stage.whole ? .isSelected : []) }
             }
             ZStack(alignment: .top) {
                 MapCanvas(stage: stage, service: service, map: style) { fault in Task { @MainActor in notice = fault.text } }
@@ -72,7 +74,11 @@ struct MapScreen: View {
                 if !places.isEmpty { results }
             }
             chips(styles, active: { $0.id == style }, name: { tr($0.name) }) { style = $0.id; notice = nil }
-            chips(MapQuality.allCases, active: { $0 == quality }, name: { tr($0.name) }) { quality = $0 }
+            chips([true, false], active: { $0 == moves }, name: { tr($0 ? R.map_move_beat : R.map_move_none) }) { on in
+                moves = on
+                if on { stage.leaveWorld() }
+            }
+            if moves { tempo } else { chips(MapQuality.allCases, active: { $0 == quality }, name: { tr($0.name) }) { quality = $0 } }
             if let notice { label(tr(notice), 13, Am.Accent).multilineTextAlignment(.center) }
             if let progress {
                 AccentPill(tr(R.map_loading, Int(progress * 100)) + " · " + tr(R.cancel), primary: false, wide: true) { work?.cancel() }
@@ -84,6 +90,20 @@ struct MapScreen: View {
         .padding(.horizontal, 12).padding(.bottom, 8)
         .debounce(search, into: $query)
         .task(id: query) { await find(service) }
+    }
+
+    @ViewBuilder private var tempo: some View {
+        if MapHost.shared.followsMarks(state: state) {
+            label(tr(R.map_move_marks), 13, Am.OnDark).lineLimit(1).minimumScaleFactor(0.8).frame(height: 34)
+        } else {
+            HStack(spacing: 10) {
+                label(tr(R.map_move_tempo, bpm), 13, Am.OnDark, .bold).lineLimit(1).fixedSize()
+                ThinSlider(Float(bpm), range: Float(MapMove.shared.SLOWEST)...Float(MapMove.shared.FASTEST), enabled: progress == nil) { bpm = Int($0.rounded()) }
+                    .accessibilityLabel(tr(R.map_move_tempo, bpm))
+            }
+            .frame(height: 34).padding(.horizontal, 4)
+        }
+        label(tr(R.map_move_hint), 12, Am.OnDarkDim).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
     }
 
     private var shape: (width: Int, height: Int) {
@@ -148,20 +168,31 @@ struct MapScreen: View {
         stage.show(place)
     }
 
+    static func stages(of area: MapArea, sceneWidth: Int, sceneHeight: Int) -> [MapArea] {
+        let wide = Double(MapMove.shared.wide(width: Int32(sceneWidth), height: Int32(sceneHeight))), near = Double(MapMove.shared.near(width: Int32(sceneWidth), height: Int32(sceneHeight)))
+        let first = area.beginning(reach: wide)
+        return [first.grown(wide), first.grown(near)]
+    }
+
     private func add(_ service: MapService) {
         guard let area = stage.area, let scope else { return }
-        let size = MapPlan.size(sceneWidth: shape.width, sceneHeight: shape.height, quality: quality)
-        let plan = MapPlan(area: area, width: size.width, height: size.height), map = style
-        let sceneSize = (width: Int(state.scene.width), height: Int(state.scene.height))
+        let sceneSize = (width: Int(state.scene.width), height: Int(state.scene.height)), map = style, tempo = Int32(bpm)
+        let size = MapPlan.size(sceneWidth: shape.width, sceneHeight: shape.height, quality: moves ? .zoom : quality)
+        let plans = (moves ? Self.stages(of: area, sceneWidth: sceneSize.width, sceneHeight: sceneSize.height) : [area]).map { MapPlan(area: $0, width: size.width, height: size.height) }
         let title = tr(R.map_title)
         progress = 0
         notice = nil
         work = Task { @MainActor in
             do {
-                let picture = try await service.picture(map: map, plan: plan) { value in Task { @MainActor in if progress != nil { progress = value } } }
-                let files = try await Task.detached { try MapFiles.write(picture, credit: MapCredit.picture(width: sceneSize.width, height: sceneSize.height)) }.value
+                var pictures: [CGImage] = []
+                for (i, plan) in plans.enumerated() {
+                    pictures.append(try await service.picture(map: map, plan: plan) { value in
+                        Task { @MainActor in if progress != nil { progress = (Double(i) + value) / Double(plans.count) } }
+                    })
+                }
+                let files = try await Task.detached { [pictures] in try MapFiles.write(pictures, credit: MapCredit.picture(width: sceneSize.width, height: sceneSize.height)) }.value
                 if Task.isCancelled { files.remove(); progress = nil; return }
-                MapHost.shared.add(state: state, scope: scope, map: files.map.path, credit: files.credit.path, label: title) { added in
+                MapHost.shared.add(state: state, scope: scope, maps: files.maps.map(\.path), credit: files.credit.path, label: title, bpm: tempo) { added in
                     progress = nil
                     if added.boolValue { state.mapOpen = false } else { notice = R.map_err_add }
                 }
