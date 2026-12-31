@@ -5,7 +5,7 @@ Fork von AbsentMotion 6.1.1 (Commit `fc2979a24`, Apache-2.0): Motion-Graphics- u
 ## Arbeitsweise
 
 - Phasen 0–8 nacheinander (Liste in `docs/AUDIT.md`). Nach jeder Phase: Tests ausführen, IPA bauen, committen, kurz berichten und **auf das OK des Nutzers warten**.
-- Aktueller Stand: Phase 0 vom Nutzer auf dem iPhone bestätigt. Phase 1 programmiert; offen sind IPA-Build und Test auf dem iPhone. Phase 2 erst nach seinem OK.
+- Aktueller Stand: Phase 0 bestätigt. Phase 1 als IPA 0.1.0 gebaut, 32 iPhone-Tests grün; offen ist der Test auf dem iPhone. Phase 2 erst nach dem OK des Nutzers.
 - Nichts neu bauen, was schon gut funktioniert.
 - Der Nutzer hat keinen Mac und kein Xcode: nie Anweisungen dafür geben. Build-Fehler selbst im Log lesen und beheben.
 - Eine einzige App und IPA mit allen Funktionen, keine Varianten. Bundle-ID nie ändern.
