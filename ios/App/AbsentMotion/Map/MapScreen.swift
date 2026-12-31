@@ -1,0 +1,163 @@
+import AmApp
+import SwiftUI
+
+struct MapStyle: Identifiable, Hashable {
+    let id: String
+    let name: Int32
+
+    static let known = [
+        MapStyle(id: "satellite-v4", name: R.map_style_satellite), MapStyle(id: "hybrid-v4", name: R.map_style_hybrid), MapStyle(id: "streets-v4", name: R.map_style_streets),
+        MapStyle(id: "outdoor-v4", name: R.map_style_outdoor), MapStyle(id: "dataviz-v4-dark", name: R.map_style_dark),
+    ]
+}
+
+struct MapScreen: View {
+    let state: EditorState
+    @Environment(\.editorScope) private var scope
+    @AppStorage("map.style") private var style = MapStyle.known[0].id
+    @AppStorage("map.own") private var own = ""
+    @State private var key = MapKey.read()
+    @State private var changing = false
+    @State private var stage = MapStage()
+    @State private var search = ""
+    @State private var query = ""
+    @State private var places: [MapPlace] = []
+    @State private var picked: MapPlace?
+    @State private var zoomable = false
+    @State private var progress: Double?
+    @State private var work: Task<Void, Never>?
+    @State private var notice: Int32?
+
+    var body: some View {
+        ZStack {
+            Am.TopBar.ignoresSafeArea()
+            VStack(spacing: 0) {
+                header
+                if let key, !changing { chooser(MapService(key: key)) } else {
+                    MapKeyPage(stored: key != nil, done: connect, removed: { MapKey.remove(); key = nil })
+                }
+            }
+        }
+        .modifier(SwipeBack(back: back))
+        .onDisappear { work?.cancel() }
+    }
+
+    private var header: some View {
+        HStack(spacing: 0) {
+            BarButton(ChromeIcons.shared.Back, tr(R.topbar_back), height: 44, action: back)
+            label(tr(R.map_title), 17, Am.OnDark, .bold).lineLimit(1).wide(.leading).padding(.leading, 6).accessibilityAddTraits(.isHeader)
+            if key != nil && !changing && progress == nil {
+                Press(tr(R.map_key_change), action: { changing = true }) { label(tr(R.map_key_change), 14, Am.OnDarkDim).lineLimit(1).padding(.horizontal, 12).frame(height: 44) }
+            }
+        }
+        .frame(height: 52).padding(.horizontal, 8)
+    }
+
+    private func chooser(_ service: MapService) -> some View {
+        VStack(spacing: 8) {
+            SearchField($search, hint: tr(R.map_search)).frame(height: 38)
+            ZStack(alignment: .top) {
+                MapCanvas(stage: stage, service: service, map: style) { fault in Task { @MainActor in notice = fault.text } }
+                    .overlay(alignment: .top) { MapCreditBar() }
+                    .aspectRatio(CGFloat(state.scene.width) / CGFloat(max(state.scene.height, 1)), contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .allowsHitTesting(progress == nil)
+                if !places.isEmpty { results }
+            }
+            chips(styles, active: { $0.id == style }, name: { tr($0.name) }) { style = $0.id; notice = nil }
+            chips([false, true], active: { $0 == zoomable }, name: { tr($0 ? R.map_sharp_zoom : R.map_sharp_project) }) { zoomable = $0 }
+            if let notice { label(tr(notice), 13, Am.Accent).multilineTextAlignment(.center) }
+            if let progress {
+                AccentPill(tr(R.map_loading, Int(progress * 100)) + " · " + tr(R.cancel), primary: false, wide: true) { work?.cancel() }
+            } else {
+                AccentPill(tr(R.map_add), wide: true) { add(service) }
+            }
+            label(tr(R.map_terms), 11, Am.OnDarkDim).lineLimit(3).minimumScaleFactor(0.8).multilineTextAlignment(.center)
+        }
+        .padding(.horizontal, 12).padding(.bottom, 8)
+        .debounce(search, into: $query)
+        .task(id: query) { await find(service) }
+    }
+
+    private var styles: [MapStyle] { MapStyle.known + (own.isEmpty ? [] : [MapStyle(id: own, name: R.map_style_own)]) }
+
+    private var results: some View {
+        VStack(spacing: 0) {
+            ForEach(places) { place in
+                Press(place.name, scale: 1, action: { go(place) }) { label(place.name, 14, Am.OnDark).lineLimit(1).wide(.leading).padding(.horizontal, 12).frame(height: 42) }
+            }
+        }
+        .background(Am.Panel, in: RoundedRectangle(cornerRadius: 10, style: .continuous)).padding(6)
+    }
+
+    private func chips<Item: Hashable>(_ items: [Item], active: @escaping (Item) -> Bool, name: @escaping (Item) -> String, pick: @escaping (Item) -> Void) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(items, id: \.self) { item in
+                    let on = active(item)
+                    Press(name(item), enabled: progress == nil, scale: 0.96, action: { pick(item) }) {
+                        label(name(item), 13, on ? Am.OnAccent : Am.OnDark, on ? .bold : .regular).lineLimit(1).padding(.horizontal, 12).frame(height: 34).background(on ? Am.Accent : Am.Field, in: Capsule())
+                    }
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+        }
+        .frame(height: 34)
+    }
+
+    private func back() {
+        if changing && key != nil { changing = false } else { work?.cancel(); state.mapOpen = false }
+    }
+
+    private func connect(_ link: MapLink, _ kept: Bool) {
+        if let map = link.map {
+            if !MapStyle.known.contains(where: { $0.id == map }) { own = map }
+            style = map
+        }
+        notice = kept ? nil : R.map_key_not_kept
+        key = link.key
+        changing = false
+    }
+
+    private func find(_ service: MapService) async {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard text.count > 2, text != picked?.name else { places = []; return }
+        do {
+            let found = try await service.places(text, language: Locale.current.language.languageCode?.identifier ?? "en")
+            if !Task.isCancelled { places = found }
+        } catch let fault as MapFault { notice = fault.text } catch {}
+    }
+
+    private func go(_ place: MapPlace) {
+        picked = place
+        places = []
+        search = place.name
+        notice = nil
+        stage.show(place)
+    }
+
+    private func add(_ service: MapService) {
+        guard let area = stage.area, let scope else { return }
+        let size = MapPlan.size(sceneWidth: Int(state.scene.width), sceneHeight: Int(state.scene.height), zoomable: zoomable)
+        let plan = MapPlan(area: area, width: size.width, height: size.height), map = style
+        let sceneSize = (width: Int(state.scene.width), height: Int(state.scene.height))
+        let title = tr(R.map_title)
+        progress = 0
+        notice = nil
+        work = Task { @MainActor in
+            do {
+                let picture = try await service.picture(map: map, plan: plan) { value in Task { @MainActor in if progress != nil { progress = value } } }
+                let files = try await Task.detached { try MapFiles.write(picture, credit: MapCredit.picture(width: sceneSize.width, height: sceneSize.height)) }.value
+                if Task.isCancelled { files.remove(); progress = nil; return }
+                MapHost.shared.add(state: state, scope: scope, map: files.map.path, credit: files.credit.path, label: title) { added in
+                    progress = nil
+                    if added.boolValue { state.mapOpen = false } else { notice = R.map_err_add }
+                }
+            } catch {
+                progress = nil
+                if !(error is CancellationError) { notice = (error as? MapFault)?.text ?? R.map_err_add }
+            }
+        }
+    }
+}

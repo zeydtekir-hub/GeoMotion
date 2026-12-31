@@ -339,10 +339,11 @@ private struct EditorScreens: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .unread(state.effectBrowserOpen || state.presetsOpen || state.mediaBrowserOpen || state.toolOpen != 0 || state.userTool != nil)
+            .unread(state.effectBrowserOpen || state.presetsOpen || state.mediaBrowserOpen || state.mapOpen || state.toolOpen != 0 || state.userTool != nil)
             .overlay { Slide(open: state.effectBrowserOpen, covered: state.splitLayer != nil || state.smoothSlowmoLayer != nil, card: tablet || wide || DeskLayoutKt.deskLayout) { EffectBrowser(state: state) } }
             .overlay { Slide(open: state.presetsOpen) { PresetScreen(state: state) } }
             .overlay { Slide(open: state.mediaBrowserOpen) { MediaBrowser(state: state, library: library) } }
+            .overlay { Slide(open: state.mapOpen) { MapScreen(state: state) } }
             .overlay { Slide(open: state.toolOpen != 0 || state.userTool != nil, card: tablet) { EditorTools(state: state) } }
             .overlay { EditorHosts(state: state) }
             .overlay { Slide(open: state.cutoutFix != nil) { if let id = state.cutoutFix { CutoutFixHost(state: state, id: id.int64Value) } } }

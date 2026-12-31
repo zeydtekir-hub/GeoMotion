@@ -2,7 +2,7 @@ import AmApp
 import SwiftUI
 
 private enum Slot: Identifiable {
-    case albums, camera, files, paste, access, none
+    case albums, camera, files, paste, map, access, none
     case file(DeviceMedia)
 
     var id: String {
@@ -11,6 +11,7 @@ private enum Slot: Identifiable {
         case .camera: "camera"
         case .files: "files"
         case .paste: "paste"
+        case .map: "map"
         case .access: "access"
         case .none: "none"
         case .file(let f): "\(f.uri)"
@@ -47,7 +48,7 @@ struct MediaTab: View {
         GeometryReader { space in
             let rows = max(2, Int(space.size.height / 96)), rowH = space.size.height / CGFloat(rows)
             let per = max(1, Int(space.size.width / 96)), cellW = space.size.width / CGFloat(per)
-            let slots: [Slot] = [.albums, .camera, .files, .paste] + (full || !shown.isEmpty ? [] : [.access]) + (shown.isEmpty && !query.trimmingCharacters(in: .whitespaces).isEmpty ? [.none] : []) + shown.map { .file($0) } + (full || shown.isEmpty ? [] : [.access])
+            let slots: [Slot] = [.albums, .camera, .files, .paste, .map] + (full || !shown.isEmpty ? [] : [.access]) + (shown.isEmpty && !query.trimmingCharacters(in: .whitespaces).isEmpty ? [.none] : []) + shown.map { .file($0) } + (full || shown.isEmpty ? [] : [.access])
             ZStack(alignment: .top) {
                 LaneGrid(cells: slots, axis: tall ? .vertical : .horizontal, count: tall ? per : rows, spans: \.spans) { slot in
                     cell(slot, media: media, picks: picks, full: full, some: some, blocked: blocked, height: tall ? 96 : rowH, width: tall ? cellW : 97, space: space.size)
@@ -122,6 +123,9 @@ struct MediaTab: View {
                 }
             }
             .padding(6).frame(width: width, height: height)
+        case .map:
+            MediaSquare(icon: HomeIcons.shared.Map, text: tr(R.map_title), active: false) { state.playing = false; state.mapOpen = true }
+                .padding(6).frame(width: width, height: height)
         case .access:
             AccessNotice(blocked: blocked, ask: ask, text: some ? R.media_permission_partial : R.media_permission_body, allow: some ? R.media_permission_more : R.sounds_permission_allow)
                 .padding(6).frame(width: tall ? space.width : 168, height: tall ? 120 : space.height)

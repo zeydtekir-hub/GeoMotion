@@ -45,6 +45,14 @@ Nachgeladene Modelle kommen von den GitHub-Releases von Upstream, werden per SHA
 
 LGPL: Für den eigenen Gebrauch unproblematisch. Wird die IPA an andere weitergegeben, müssen Quelltext der LGPL-Teile und eine Möglichkeit zum Neu-Linken angeboten werden; ein öffentliches Repo erfüllt das am einfachsten.
 
+## Online-Dienste
+
+| Dienst | Bedingungen | Nutzung |
+|---|---|---|
+| MapTiler Cloud (Karten, Ortssuche), Daten auch von OpenStreetMap (ODbL) | [Nutzungsbedingungen](https://www.maptiler.com/terms/cloud/), gelesen am 31.12.2026 | nur mit dem eigenen Schlüssel des Nutzers; im Repo liegen keine Kartendaten und kein Schlüssel |
+
+Das kostenlose MapTiler-Konto gilt nur für nicht kommerzielle Nutzung. Videos sind für Internetkanäle bis 100.000 Abonnenten erlaubt. „© MapTiler“, „© OpenStreetMap contributors“ und beim kostenlosen Konto das MapTiler-Logo müssen sichtbar sein, solange die Karte im Bild ist; die App legt dafür eine eigene Ebene an. Das Logo (`MapTilerLogo.imageset`, von `api.maptiler.com/resources/logo.svg`) ist eine Marke von MapTiler, steht nicht unter der Lizenz dieses Projekts und dient nur diesem Pflichthinweis.
+
 ## Ergänzungen von GeoMotion
 
 Icon (`ios/icon.py`), Webtexturen und Paketbilder sind selbst erzeugt. Keine neuen Bibliotheken, Modelle oder Datensätze.

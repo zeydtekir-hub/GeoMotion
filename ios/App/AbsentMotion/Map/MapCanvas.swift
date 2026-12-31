@@ -1,0 +1,80 @@
+import MapKit
+import SwiftUI
+
+final class MapStage {
+    fileprivate(set) weak var map: MKMapView?
+
+    var area: MapArea? {
+        guard let map, map.bounds.width > 0 else { return nil }
+        let seen = map.visibleMapRect, world = MKMapSize.world
+        return MapArea(x: seen.minX / world.width, y: seen.minY / world.height, width: seen.width / world.width, height: seen.height / world.height)
+    }
+
+    func show(_ place: MapPlace) {
+        guard let map else { return }
+        let corner = MKMapPoint(CLLocationCoordinate2D(latitude: place.north, longitude: place.west)), far = MKMapPoint(CLLocationCoordinate2D(latitude: place.south, longitude: place.east))
+        let width = far.x >= corner.x ? far.x - corner.x : far.x - corner.x + MKMapSize.world.width
+        map.setVisibleMapRect(MKMapRect(x: corner.x, y: corner.y, width: width, height: far.y - corner.y), animated: false)
+    }
+}
+
+final class MapTilesOverlay: MKTileOverlay {
+    let service: MapService
+    let map: String
+    let failed: @Sendable (MapFault) -> Void
+
+    init(service: MapService, map: String, failed: @escaping @Sendable (MapFault) -> Void) {
+        self.service = service
+        self.map = map
+        self.failed = failed
+        super.init(urlTemplate: nil)
+        canReplaceMapContent = true
+        maximumZ = MapPlan.deepest
+    }
+
+    override func loadTile(at path: MKTileOverlayPath, result: @escaping (Data?, (any Error)?) -> Void) {
+        Task.detached { [service, map, failed] in
+            do {
+                result(try await service.data(service.tile(map: map, zoom: path.z, column: path.x, row: path.y, small: true)), nil)
+            } catch {
+                if let fault = error as? MapFault { failed(fault) }
+                result(nil, error)
+            }
+        }
+    }
+}
+
+struct MapCanvas: UIViewRepresentable {
+    let stage: MapStage
+    let service: MapService
+    let map: String
+    let failed: @Sendable (MapFault) -> Void
+
+    func makeCoordinator() -> Painter { Painter() }
+
+    func makeUIView(context: Context) -> MKMapView {
+        let view = MKMapView()
+        view.delegate = context.coordinator
+        view.preferredConfiguration = MKStandardMapConfiguration(elevationStyle: .flat)
+        view.isRotateEnabled = false
+        view.isPitchEnabled = false
+        view.showsCompass = false
+        view.showsScale = false
+        view.setRegion(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 47.5, longitude: 14), span: MKCoordinateSpan(latitudeDelta: 8, longitudeDelta: 8)), animated: false)
+        stage.map = view
+        return view
+    }
+
+    func updateUIView(_ view: MKMapView, context: Context) {
+        let shown = view.overlays.first as? MapTilesOverlay
+        if shown?.map == map, shown?.service.key == service.key { return }
+        view.removeOverlays(view.overlays)
+        view.addOverlay(MapTilesOverlay(service: service, map: map, failed: failed), level: .aboveLabels)
+    }
+
+    final class Painter: NSObject, MKMapViewDelegate {
+        func mapView(_ mapView: MKMapView, rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {
+            (overlay as? MKTileOverlay).map(MKTileOverlayRenderer.init(tileOverlay:)) ?? MKOverlayRenderer(overlay: overlay)
+        }
+    }
+}

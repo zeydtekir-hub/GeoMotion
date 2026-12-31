@@ -1,0 +1,53 @@
+import CoreGraphics
+import Foundation
+
+struct MapArea: Equatable {
+    var x: Double
+    var y: Double
+    var width: Double
+    var height: Double
+}
+
+struct MapTile: Equatable {
+    let column: Int
+    let row: Int
+    let frame: CGRect
+}
+
+struct MapPlan {
+    static let tilePixels = 1024.0
+    static let deepest = 22
+    static let longestSide = 4096.0
+
+    let zoom: Int
+    let width: Int
+    let height: Int
+    let tiles: [MapTile]
+
+    init(area: MapArea, width: Int, height: Int) {
+        let needed = Double(width) / (area.width * Self.tilePixels)
+        let zoom = min(max(Int((log2(needed) - 0.01).rounded(.up)), 0), Self.deepest)
+        let count = 1 << zoom
+        let step = 1 / Double(count)
+        func across(_ i: Int) -> Double { ((Double(i) * step - area.x) / area.width * Double(width)).rounded() }
+        func down(_ i: Int) -> Double { ((Double(i) * step - area.y) / area.height * Double(height)).rounded() }
+        let columns = Int((area.x / step).rounded(.down))..<max(Int(((area.x + area.width) / step).rounded(.up)), Int((area.x / step).rounded(.down)) + 1)
+        let top = min(max(Int((area.y / step).rounded(.down)), 0), count - 1)
+        let bottom = min(max(Int(((area.y + area.height) / step).rounded(.up)), top + 1), count)
+        tiles = (top..<bottom).flatMap { row in
+            columns.map { column in
+                MapTile(column: ((column % count) + count) % count, row: row,
+                    frame: CGRect(x: across(column), y: down(row), width: across(column + 1) - across(column), height: down(row + 1) - down(row)))
+            }
+        }
+        self.zoom = zoom
+        self.width = width
+        self.height = height
+    }
+
+    static func size(sceneWidth: Int, sceneHeight: Int, zoomable: Bool) -> (width: Int, height: Int) {
+        let longest = Double(max(sceneWidth, sceneHeight, 1))
+        let scale = min(zoomable ? longestSide / longest : 1, longestSide / longest)
+        return (max(Int((Double(sceneWidth) * scale).rounded()), 1), max(Int((Double(sceneHeight) * scale).rounded()), 1))
+    }
+}

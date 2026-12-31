@@ -52,6 +52,7 @@ internal object HomeIcons {
             "C15.1 2 16 2.9 16 4")
     val Delete = icon("Delete", stroke = "M10 11L10 17M14 11L14 17M19 6L19 20A2 2 0 0 1 17 22L7 22A2 2 0 0 1 5 20L5 6M3 6L21 6M8 6L8 4A2 2 0 0 1 10 2L14 2A2 2 0 0 1 16 4L16 6")
 
+    val Map = icon("Map", stroke = "M9 4L3 6.5L3 20L9 17.5L15 20L21 17.5L21 4L15 6.5ZM9 4L9 17.5M15 6.5L15 20")
     val Pin = icon("Pin", stroke = "M12 17L12 22M5 17L19 17M9 3L15 3L14.2 10.5L17 14L17 17L7 17L7 14L9.8 10.5Z", width = 1.7f)
 
     val Replace = icon("Replace", stroke = "M16 3L20 7L16 11M20 7L4 7M8 21L4 17L8 13M4 17L20 17")

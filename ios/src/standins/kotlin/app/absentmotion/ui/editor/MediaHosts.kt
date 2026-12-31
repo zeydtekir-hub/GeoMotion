@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import app.absentmotion.R
 import app.absentmotion.editor.EditorState
+import app.absentmotion.editor.addMap
+import app.absentmotion.editor.keepCopy
 import app.absentmotion.engine.EngineThread
 import app.absentmotion.ios.IosGalleryAccess
 import app.absentmotion.ios.IosHost
@@ -29,6 +31,7 @@ import app.absentmotion.audio.SoundView
 import app.absentmotion.audio.shelves
 import app.absentmotion.audio.sortedSounds
 import app.absentmotion.ui.theme.Am
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -114,6 +117,23 @@ object EditorCameraHost {
                 } finally {
                     state.cameraOpen = false
                 }
+            }
+        }
+    }
+}
+
+object MapHost {
+    fun add(state: EditorState, scope: CoroutineScope, map: String, credit: String, label: String, done: (Boolean) -> Unit) {
+        val context = Desk.context
+        scope.launch {
+            var added = false
+            try {
+                val made = listOf(map, credit).map { path -> mediaDeclaration(context, Uri.fromFile(File(path)))?.let { state.keepCopy(context, it, always = true) } }
+                val (picture, notice) = made
+                if (picture != null && notice != null && made.all { state.store.inMediaFolder(it!!.uri) }) added = state.addMap(picture, notice, label)
+            } finally {
+                listOf(map, credit).forEach { File(it).delete() }
+                done(added)
             }
         }
     }
