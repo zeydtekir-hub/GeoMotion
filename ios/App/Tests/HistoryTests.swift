@@ -8,7 +8,7 @@ final class HistoryTests: XCTestCase {
 
     private func empire(_ year: Int32) async throws -> (WorldAtlas, WorldCountry) {
         let atlas = try await WorldHost.shared.atlas(year: year)
-        return (atlas, try XCTUnwrap(atlas.countries.first { $0.searchable.contains("Ottoman Empire") }, "\(year)"))
+        return (atlas, try XCTUnwrap(atlas.countries.first { $0.ownNames.contains("Ottoman Empire") }, "\(year)"))
     }
 
     private func middle(_ path: CGPath) -> CGPoint? {

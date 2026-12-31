@@ -40,7 +40,7 @@ python3 tools/test_ipa_check.py                      # Tests der IPA-Prüfung
 python3 tools/ipa_check.py <datei.ipa>               # IPA prüfen
 ```
 
-Nur auf einem Mac mit Xcode 27.2, JDK 21, Ninja und CMake:
+Nur auf einem Mac mit Xcode 26.6 (so baut auch GitHub; die Macs mit Xcode 27 sind dort oft stundenlang belegt), JDK 21, Ninja und CMake:
 
 ```sh
 tools/build_skia_ios.sh iphonesimulator              # oder iphoneos

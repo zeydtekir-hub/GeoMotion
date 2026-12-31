@@ -73,6 +73,7 @@ class WorldRing(val points: IntArray, val marks: ByteArray)
 class WorldCountry(val index: Int, val code: String, private val more: String, private val called: List<String>, val rings: List<WorldRing>, val year: Int = 0) {
     private val rulers = if (year == 0) emptyList() else more.split('|').filter { it.isNotEmpty() }
     val named get() = called[1].isNotEmpty()
+    val ownNames: List<String> get() = called.filter { it.isNotEmpty() }
     val searchable: List<String> get() = (called + rulers + if (year == 0) listOf(code, more) else emptyList()).filter { it.isNotEmpty() }
     fun name(language: String): String = called[tongue(language)]
     fun ruler(language: String): String? = rulers.getOrNull(tongue(language))

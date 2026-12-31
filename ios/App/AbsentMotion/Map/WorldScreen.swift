@@ -234,8 +234,14 @@ struct WorldChooser<Extra: View, Below: View>: View {
         let text = search.trimmingCharacters(in: .whitespaces)
         guard ready, let atlas = shapes?.atlas, !text.isEmpty else { return [] }
         let hits = atlas.countries.filter { country in country.named && country.searchable.contains { $0.localizedStandardContains(text) } }
-        let first = hits.filter { country in country.searchable.contains { $0.range(of: text, options: [.caseInsensitive, .diacriticInsensitive, .anchored]) != nil } }
-        return Array((first + hits.filter { hit in !first.contains { $0.index == hit.index } }).prefix(5))
+        func rank(_ country: WorldCountry) -> Int {
+            func starts(_ name: String) -> Bool { name.range(of: text, options: [.caseInsensitive, .diacriticInsensitive, .anchored]) != nil }
+            if country.ownNames.contains(where: starts) { return 0 }
+            if country.ownNames.contains(where: { $0.localizedStandardContains(text) }) { return 1 }
+            return country.searchable.contains(where: starts) ? 2 : 3
+        }
+        let ranked = hits.map { ($0, rank($0)) }
+        return Array((0...3).flatMap { place in ranked.filter { $0.1 == place }.map(\.0) }.prefix(5))
     }
 
     private var results: some View {
