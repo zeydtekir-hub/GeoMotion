@@ -8,6 +8,7 @@
 #include <deque>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -934,6 +935,44 @@ SkPath EdgePath(const Layer& l, float t) { return Cropped(l, t, BodyPath(l, t));
 
 SkPath StrokeGeometry(const Layer& l, const SkPath& body, float t) { return l.text ? TextGlyphPath(l, t, Fps()) : body; }
 
+SkPath PlacedStroke(const SkPath& path, const SkMatrix& m) {
+    constexpr int kFewestPoints = 2000, kMostPoints = 100000;
+    constexpr size_t kKept = 16;
+    if (path.countPoints() < kFewestPoints || path.isVolatile()) return path.makeTransform(m);
+    struct Kept {
+        uint64_t source;
+        SkPathFillType fill;
+        SkMatrix matrix;
+        std::optional<SkPath> placed;
+    };
+    static std::mutex lock;
+    static std::deque<Kept> kept;
+    const uint64_t source = path.getGenerationID();
+    const SkPathFillType fill = path.getFillType();
+    const auto find = [&] {
+        return std::find_if(kept.begin(), kept.end(), [&](const Kept& k) { return k.source == source && k.fill == fill && k.matrix == m; });
+    };
+    bool seen = false;
+    {
+        const std::lock_guard<std::mutex> hold(lock);
+        if (const auto it = find(); it != kept.end()) {
+            std::rotate(kept.begin(), it, it + 1);
+            if (kept.front().placed) return *kept.front().placed;
+            seen = true;
+        } else {
+            kept.push_front({source, fill, m, std::nullopt});
+            if (kept.size() > kKept) kept.pop_back();
+        }
+    }
+    const SkPath placed = path.makeTransform(m);
+    if (!seen || placed.countPoints() > kMostPoints) return placed;
+    const std::lock_guard<std::mutex> hold(lock);
+    const auto it = find();
+    if (it == kept.end()) return placed;
+    if (!it->placed) it->placed = placed;
+    return *it->placed;
+}
+
 struct Drawn {
     bool fill = false;
     SkPath stroked;
@@ -1036,7 +1075,7 @@ Drawn DrawLayerBody(SkCanvas* canvas, const Layer& l, double timeMs, float t, co
     }
     canvas->restore();
     if (edged) canvas->restoreToCount(saved);
-    else if (stroked) drawn.stroked = DrawStroke(canvas, l, StrokeGeometry(l, path, t).makeTransform(m), t, alpha, outline);
+    else if (stroked) drawn.stroked = DrawStroke(canvas, l, PlacedStroke(StrokeGeometry(l, path, t), m), t, alpha, outline);
     return drawn;
 }
 
