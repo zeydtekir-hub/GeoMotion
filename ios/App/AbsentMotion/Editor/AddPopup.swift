@@ -40,7 +40,10 @@ struct AddPopup: View {
 
     private var popup: some View {
         HStack(spacing: 0) {
+            QuickBar(state: state, close: true).frame(width: 64)
             VStack(spacing: 0) {
+                AddPage(state: state, library: library, tab: tab, tall: false).id(tab).transition(.opacity).fill().background(Am.Panel).clipped()
+                    .tutorialSpot(tab == 1 ? "add_media" : tab == 2 ? "add_audio" : nil)
                 GeometryReader { space in
                     let width = min(64, (space.size.width - 6) / CGFloat(addTabs.count - 1))
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -56,11 +59,8 @@ struct AddPopup: View {
                     .overlay { if tab == 1 { MediaPickBar(state: state, library: library) } }
                 }
                 .frame(height: 58)
-                AddPage(state: state, library: library, tab: tab, tall: false).id(tab).transition(.opacity).fill().background(Am.Panel).clipped()
-                    .tutorialSpot(tab == 1 ? "add_media" : tab == 2 ? "add_audio" : nil)
             }
             .frame(maxWidth: .infinity)
-            QuickBar(state: state, close: true).frame(width: 64)
         }
         .animation(.enter, value: tab)
         .background(Am.Button)

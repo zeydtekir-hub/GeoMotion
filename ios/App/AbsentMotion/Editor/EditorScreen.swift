@@ -70,11 +70,12 @@ struct PhoneEditor: View {
                 VStack(spacing: 0) {
                     EditorTopBar(state: state, exit: exit).frame(height: 42).tutorialGuard(any: true)
                         .onPreferenceChange(NamingKey.self) { [$naming] on in $naming.wrappedValue = on }
-                    EditorStage(state: state).tutorialSpot("preview")
+                    EditorStage(state: state).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous)).padding(.horizontal, 8).tutorialSpot("preview")
                     PlayBar(state: state).frame(height: 46).tutorialGuard(any: true)
                         .overlay(alignment: .bottom) { LevelMeter(host: host).frame(height: 2.1).allowsHitTesting(false) }
                         .tutorialSpot("playbar")
                 }
+                .background(Am.TimelineBg)
                 ScrollView(showsIndicators: false) {
                     ZStack {
                         Timeline(state: state, covered: LowerPanels.filled(state) ? covered : 0).unread(state.addOpen)
@@ -159,7 +160,7 @@ struct LowerPanels: View {
         let kind = kind
         ZStack(alignment: top ? .top : .bottom) {
             Color.clear.allowsHitTesting(false)
-            shown(kind).frame(maxWidth: .infinity, alignment: kind == .button ? .trailing : .center).tutorialGuard(any: true)
+            shown(kind).frame(maxWidth: .infinity).tutorialGuard(any: true)
                 .id(kind).transition(.opacity.combined(with: .offset(y: 8)))
             if let request = state.keypad { ValueKeypad(request: request) { state.keypad = nil }.id(ObjectIdentifier(request)).transition(.opacity) }
         }
@@ -178,7 +179,7 @@ struct LowerPanels: View {
         case .add: AddPopup(state: state, library: library).tutorialSpot("add_panel")
         case .multi: MultiBar(state: state, spread: DeskLayoutKt.deskLayout)
         case .button:
-            VStack(alignment: .trailing, spacing: 0) {
+            VStack(spacing: 0) {
                 if transitionHere && !state.settings.transitionInPreview { TransitionButton(state: state, fromEnd: true).tutorialSpot("transition").padding(.bottom, -15) }
                 AddButton(state: state).tutorialSpot("add")
             }
@@ -218,7 +219,8 @@ struct AddButton: View {
 
     var body: some View {
         Press(tr(R.add_layer), action: { animate { state.addOpen = true } }) {
-            Icon(ChromeIcons.shared.Plus, 26, Am.OnAccent).box(54).glass(RoundedRectangle(cornerRadius: 20, style: .continuous), tint: Am.Accent, interactive: true).box(73)
+            HStack(spacing: 8) { Icon(ChromeIcons.shared.Plus, 22, Am.OnAccent); label(tr(R.add_layer), 15, Am.OnAccent, .bold).lineLimit(1) }
+                .padding(.leading, 16).padding(.trailing, 20).frame(height: 50).glass(Capsule(), tint: Am.Accent, interactive: true).padding(12)
         }
         .tutorialGuard()
     }

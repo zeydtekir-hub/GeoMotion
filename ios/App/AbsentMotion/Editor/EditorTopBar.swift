@@ -75,7 +75,8 @@ struct EditorTopBar: View {
 
     private var export: some View {
         Press(tr(state.inGroup ? R.export_group : R.topbar_export_share), action: { act { state.playing = false; state.exportOpen = true } }) {
-            Icon(ChromeIcons.shared.Share, 18, Am.OnAccent).frame(width: 40, height: 30).glass(Capsule(), tint: Am.Accent, interactive: true).frame(width: 52, height: 42)
+            HStack(spacing: 6) { Icon(ChromeIcons.shared.Share, 16, Am.OnAccent); label(tr(R.export), 13, Am.OnAccent, .bold).lineLimit(1).minimumScaleFactor(0.7) }
+                .padding(.horizontal, 12).frame(height: 32).frame(maxWidth: 116).fixedSize(horizontal: true, vertical: false).glass(Capsule(), tint: Am.Accent, interactive: true).padding(.horizontal, 6).frame(height: 42)
         }
         .tutorialSpot("export").tutorialGuard()
     }
@@ -123,9 +124,10 @@ struct NameField: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        TextField("", text: $text).font(UiType.font(15)).foregroundStyle(Am.OnDark).tint(Am.Accent).submitLabel(.done).focused($focused).multilineTextAlignment(end ? .trailing : .leading)
-            .padding(.horizontal, 4).frame(maxHeight: .infinity)
-            .overlay(alignment: .top) { if !end || focused { Am.OnDark.opacity(0.25).frame(height: 1.4).padding(.horizontal, 4).offset(y: 33).allowsHitTesting(false) } }
+        TextField("", text: $text).font(UiType.font(15)).foregroundStyle(Am.OnDark).tint(Am.Accent).submitLabel(.done).focused($focused).multilineTextAlignment(end ? .trailing : .center)
+            .padding(.horizontal, end ? 4 : 12).frame(maxHeight: .infinity)
+            .background { if !end { Capsule().fill(Am.Field.opacity(focused ? 1 : 0.55)).padding(.vertical, 5) } }
+            .overlay(alignment: .top) { if end && focused { Am.OnDark.opacity(0.25).frame(height: 1.4).padding(.horizontal, 4).offset(y: 33).allowsHitTesting(false) } }
             .onChange(of: value, initial: true) { _, now in if !focused { text = now; shown = now } }
             .onChange(of: text) { if focused { state.typing = { save() } } }
             .onChange(of: focused) { _, now in if !now { save() } }

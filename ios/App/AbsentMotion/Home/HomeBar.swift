@@ -11,6 +11,7 @@ struct HomeBar: View {
     @State private var width: CGFloat = 1
     @Environment(\.layoutDirection) private var direction
     private var gap: CGFloat { classic ? 64 : 0 }
+    private var side: CGFloat { width * 0.2 }
 
     var body: some View {
         if classic {
@@ -39,19 +40,29 @@ struct HomeBar: View {
             item(1, R.home_tab_templates, HomeIcons.shared.TemplatesTabOn, HomeIcons.shared.TemplatesTab)
             item(2, R.home_tab_tools, HomeIcons.shared.ToolsTabOn, HomeIcons.shared.ToolsTab)
         }
-        .frame(height: 62).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .contentShape(Rectangle()).simultaneousGesture(slide)
+        .frame(maxWidth: .infinity).frame(height: 62).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .contentShape(Rectangle()).simultaneousGesture(slide).animation(.enter, value: page)
     }
 
-    private func item(_ i: Int, _ name: Int32, _ on: ImageVector, _ off: ImageVector) -> some View {
+    private func item(_ i: Int, _ name: Int32, _ filled: ImageVector, _ hollow: ImageVector) -> some View {
         Press(scale: 0.92, action: { if page != i { Haptic.tick() }; go(i) }) {
-            VStack(spacing: 3) {
-                Icon(page == i ? on : off, 24, page == i ? Am.HomeAccent : Am.HomeMid)
-                label(tr(name), classic ? 12 : 10.5, page == i ? Am.HomeAccent : Am.HomeMid, page == i && !classic ? .semibold : .medium).lineLimit(1).minimumScaleFactor(0.75)
+            let on = page == i
+            if classic {
+                VStack(spacing: 3) {
+                    Icon(on ? filled : hollow, 24, on ? Am.HomeAccent : Am.HomeMid)
+                    label(tr(name), 12, on ? Am.HomeAccent : Am.HomeMid, .medium).lineLimit(1).minimumScaleFactor(0.75)
+                }
+                .padding(.horizontal, 2).fill()
+            } else {
+                HStack(spacing: 6) {
+                    Icon(on ? filled : hollow, 24, on ? Am.HomeAccent : Am.HomeMid)
+                    if on { label(tr(name), 13, Am.HomeAccent, .bold).lineLimit(1).minimumScaleFactor(0.6).transition(.opacity) }
+                }
+                .padding(.horizontal, 8).fill()
+                .background { Capsule().fill(Am.HomeAccent.opacity(on ? held ? 0.3 : 0.18 : 0)).padding(5) }
             }
-            .padding(.horizontal, 2).fill()
-            .background { Capsule().fill(Am.HomeAccent.opacity(page == i ? held ? 0.26 : classic ? 0 : 0.16 : 0)).padding(4) }
         }
+        .frame(width: classic ? nil : page == i ? max(width - 3 * side, 0) : side)
         .accessibilityLabel(tr(name)).accessibilityAddTraits(page == i ? .isSelected : [])
     }
 
@@ -59,10 +70,22 @@ struct HomeBar: View {
         LongPressGesture(minimumDuration: 0.4).sequenced(before: DragGesture(minimumDistance: 0)).onChanged { value in
             guard case .second(true, let drag) = value else { return }
             if !held { held = true; Haptic.hold() }
-            guard let x = drag?.location.x, let next = BarSlide.shared.tab(x: Float(x), width: Float(width), gap: Float(gap), tools: true, rtl: direction == .rightToLeft), next.intValue != page else { return }
+            guard let x = drag?.location.x, let next = under(x), next != page else { return }
             Haptic.tick()
-            go(next.intValue)
+            go(next)
         }
         .onEnded { _ in held = false }
+    }
+
+    private func under(_ x: CGFloat) -> Int? {
+        let right = direction == .rightToLeft
+        if classic { return BarSlide.shared.tab(x: Float(x), width: Float(width), gap: Float(gap), tools: true, rtl: right)?.intValue }
+        var left = min(max(right ? width - x : x, 0), width)
+        for i in [0, 3, 1, 2] {
+            let own = page == i ? width - 3 * side : side
+            if left < own { return i }
+            left -= own
+        }
+        return 2
     }
 }

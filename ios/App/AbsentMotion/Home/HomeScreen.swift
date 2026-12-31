@@ -142,7 +142,7 @@ struct HomeScreen: View {
         case 2: ToolsTab(app: app, customizing: $customizing) { host.reload(); open($0) }
         case 1: TemplatesTab(app: app, version: version, query: query)
         default:
-            if host.tab == 2 { VStack(spacing: 0) { if !desk { HomeChips(host: host).padding(.top, tablet ? 8 : 24) }; TemplatesTab(app: app, version: version, query: query, presets: true) } }
+            if host.tab == 2 { VStack(spacing: 0) { if !desk { HomeChips(host: host).padding(.top, 8) }; TemplatesTab(app: app, version: version, query: query, presets: true) } }
             else { ProjectsPane(app: app, host: host, query: query, folder: { host.folder = $0; if $0 != nil { search = nil } }, open: open, export: export, trash: { trash = true }) { deleting = host.chosen.count > 1 && host.chosen.contains($0.id) ? picked : [$0] } }
         }
     }
@@ -238,17 +238,16 @@ private struct HomeTop: View {
         let searching = search != nil
         GlassGroup {
             HStack(spacing: 8) {
-                HStack(spacing: 0) {
-                    icon(HomeIcons.shared.Menu, R.settings, menu)
-                    if !searching { ChangelogButton(settings: app.settings).transition(.opacity) }
-                }
-                .glass(Capsule())
                 if let text = search { SearchField(Binding(get: { text }, set: { if search != nil { search = $0 } }), hint: tr(page == 1 ? R.home_search_templates_hint : R.home_search_hint), home: true, focusNow: true).transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .trailing))) }
-                else { HomeTitle().wide().transition(.opacity).accessibilityAddTraits(.isHeader) }
+                else { HomeTitle().padding(.leading, 6).wide(.leading).transition(.opacity).accessibilityAddTraits(.isHeader) }
                 HStack(spacing: 0) {
-                    if !searching { icon(ChromeIcons.shared.Gear, R.settings_advanced_open, settings).transition(.opacity) }
                     if page < 2 { icon(searching ? HomeIcons.shared.Close : TextIcons.shared.Search, searching ? R.home_close_search : R.home_search) { search = searching ? nil : "" } }
                     else if page == 2 { ToolsCustomizeButton(action: customize) }
+                    if !searching {
+                        ChangelogButton(settings: app.settings).transition(.opacity)
+                        icon(ChromeIcons.shared.Gear, R.settings_advanced_open, settings).transition(.opacity)
+                        icon(HomeIcons.shared.Menu, R.settings, menu).transition(.opacity)
+                    }
                 }
                 .glass(Capsule()).padding(.trailing, page > 2 ? 44 : 0)
             }
@@ -256,7 +255,7 @@ private struct HomeTop: View {
         .padding(.horizontal, 12).fill().animation(.fast, value: searching)
     }
 
-    private func icon(_ vector: ImageVector, _ name: Int32, _ action: @escaping () -> Void) -> some View { Press(tr(name), action: action) { Icon(vector, 24, Am.Navy).box(44) } }
+    private func icon(_ vector: ImageVector, _ name: Int32, _ action: @escaping () -> Void) -> some View { Press(tr(name), action: action) { Icon(vector, 24, Am.Navy).box(42, 44) } }
 }
 
 struct SelectionBar: View {
@@ -283,12 +282,20 @@ struct SelectionBar: View {
 
 struct HomeChips: View {
     let host: HomeHost
+    @Namespace private var space
 
     var body: some View {
-        HStack(spacing: 10) {
-            ForEach(Array([R.home_tab_projects, R.home_tab_assets, R.presets].enumerated()), id: \.offset) { i, name in Chip(tr(name), Int(host.tab) == i, large: true) { host.tab = Int32(i) } }
+        HStack(spacing: 0) {
+            ForEach(Array([R.home_tab_projects, R.home_tab_assets, R.presets].enumerated()), id: \.offset) { i, name in
+                let on = Int(host.tab) == i
+                Press(tr(name), action: { if !on { Haptic.tick() }; animate { host.tab = Int32(i) } }) {
+                    label(tr(name), 15, on ? Am.OnAccent : Am.HomeMid, on ? .bold : .medium).lineLimit(1).minimumScaleFactor(0.65).padding(.horizontal, 6).fill()
+                        .background { if on { Capsule().fill(Am.HomeAccent).matchedGeometryEffect(id: "tab", in: space) } }
+                }
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
         }
-        .padding(.horizontal, 16).wide(.leading)
+        .padding(4).frame(height: 46).glass(Capsule()).frame(maxWidth: 460).padding(.horizontal, 16).wide(.leading)
     }
 }
 
@@ -333,7 +340,8 @@ private struct ProjectsPane: View {
 
     @ViewBuilder private func head(_ filled: Bool) -> some View {
         VStack(spacing: 0) {
-            if !desk { HomeChips(host: host).padding(.horizontal, -16).padding(.top, tablet ? 8 : 24) }
+            if !desk { HomeChips(host: host).padding(.horizontal, -16).padding(.top, 8) }
+            if host.tab == 0 && inside == nil && query.isEmpty && filled && !desk { NewProjectHero { HomeChrome.shared.newAsked = true }.frame(maxWidth: tablet ? 560 : .infinity).wide(.leading).padding(.top, 14) }
             if (filled || inside != nil) && !desk { ListHeader(settings: app.settings, title: inside?.name ?? (host.tab == 0 ? tr(R.home_your_projects) : ""), trash: trash, back: inside == nil ? nil : { folder(nil) }).padding(.top, 13) }
             HStack(spacing: 8) {
                 if app.settings.xmlUpload { ImportButton(icon: HomeIcons.shared.ImportFile, text: tr(host.tab == 1 ? R.home_import_asset_row : R.home_import_project_row), action: host.upload) }

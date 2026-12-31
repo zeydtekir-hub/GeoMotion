@@ -28,10 +28,11 @@ struct LayerTools: View {
     private func tools(_ host: LayerToolsHost, _ layer: Layer?) -> some View {
         let rows = host.rows(layer: layer), more = host.more(layer: layer)
         return VStack(spacing: 0) {
-            CutRow(state: state, layer: layer).frame(height: px(107)).padding(.bottom, px(28))
+            if side { CutRow(state: state, layer: layer).frame(height: px(107)).padding(.bottom, px(28)) }
             if side { SideTiles(tiles: rows.flatMap { $0 } + more) }
             else if more.isEmpty { TileRows(rows: rows, columns: nil) }
             else { TilePages(state: state, pages: [rows] + more.chunks(4).chunks(rows.count)).id(layer?.id) }
+            if !side { CutRow(state: state, layer: layer).frame(height: px(107)).padding(.top, more.isEmpty ? px(28) : 0) }
         }
         .padding(.horizontal, px(62)).padding(.top, px(42)).fill(.top)
     }

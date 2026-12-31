@@ -34,6 +34,8 @@ final class LookTests: XCTestCase {
             if first != nil { try await photograph("\(name)-first") }
             app.firstRun = nil
             try await photograph("\(name)-home")
+            HomeChrome.shared.newAsked = true
+            try await photograph("\(name)-new")
             try await app.open(id: id)
             let editor = try XCTUnwrap(app.editor)
             try await photograph("\(name)-editor")

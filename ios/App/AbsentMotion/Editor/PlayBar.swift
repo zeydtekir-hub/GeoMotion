@@ -10,17 +10,15 @@ struct PlayBar: View {
     var body: some View {
         HStack(spacing: 0) {
             if !transportOnly {
+                cell(state.previewPanelOpen ? ChromeIcons.shared.PreviewModeOpen : ChromeIcons.shared.PreviewMode, R.play_preview_mode, size: CGSize(width: 24, height: 36)) { animate { state.previewPanelOpen.toggle() } }
+                    .overlay { if state.cameraMode && !state.previewPanelOpen { Icon(ChromeIcons.shared.PreviewCamera, width: 20, height: 37, Am.Accent).allowsHitTesting(false).accessibilityHidden(true) } }
                 cell(ChromeIcons.shared.Undo, R.play_undo, enabled: state.canUndo) { state.undo() }.tutorialSpot("undo")
-                cell(ChromeIcons.shared.Redo, R.play_redo, enabled: state.canRedo) { state.redo() }.tutorialSpot("redo")
             }
             cell(ChromeIcons.shared.SkipBack, R.play_skip_back, long: { state.skipToStart() }) { state.skipBack() }.tutorialSpot("skip_back")
             PlayButton(state: state).tutorialSpot("play")
             cell(ChromeIcons.shared.SkipForward, R.play_skip_forward, long: { state.skipToEnd() }) { state.skipForward() }.tutorialSpot("skip_forward")
+            if !transportOnly { cell(ChromeIcons.shared.Redo, R.play_redo, enabled: state.canRedo) { state.redo() }.tutorialSpot("redo") }
             cell(ChromeIcons.shared.CopyPaste, R.play_copy_paste) { copying = true }.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { copyAt = $0 }
-            if !transportOnly {
-                cell(state.previewPanelOpen ? ChromeIcons.shared.PreviewModeOpen : ChromeIcons.shared.PreviewMode, R.play_preview_mode, size: CGSize(width: 24, height: 36)) { animate { state.previewPanelOpen.toggle() } }
-                    .overlay { if state.cameraMode && !state.previewPanelOpen { Icon(ChromeIcons.shared.PreviewCamera, width: 20, height: 37, Am.Accent).allowsHitTesting(false).accessibilityHidden(true) } }
-            }
         }
         .frame(maxHeight: .infinity)
         .padding(.horizontal, 4).glass(Capsule()).padding(.horizontal, 8).padding(.vertical, 3)
