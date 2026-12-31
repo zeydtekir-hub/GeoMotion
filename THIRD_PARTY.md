@@ -56,3 +56,13 @@ Das kostenlose MapTiler-Konto gilt nur für nicht kommerzielle Nutzung. Videos s
 ## Ergänzungen von GeoMotion
 
 Icon (`ios/icon.py`), Webtexturen und Paketbilder sind selbst erzeugt. Keine neuen Bibliotheken, Modelle oder Datensätze.
+
+### Kartendaten
+
+| Bestandteil | Lizenz | Nutzung |
+|---|---|---|
+| [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) 4.1, Länder 1:10m | gemeinfrei | Umrisse in `shared/assets/geo/countries.bin` |
+| [world-atlas](https://github.com/topojson/world-atlas) 2.0.2 | ISC | Quelle der Natural-Earth-Daten als TopoJSON |
+| [i18n-iso-countries](https://github.com/michaelwittig/node-i18n-iso-countries) 7.14.0 | MIT | Ländernamen und ISO-Codes in `shared/assets/geo/countries.tsv`, einzelne Namen angepasst |
+
+Erzeugt mit `python3 -I tools/build_countries.py <world-atlas> <i18n-iso-countries>`. Natural Earth zeigt die tatsächliche Kontrolle, nicht die rechtliche Anerkennung; umstrittene Gebiete sind teils eigene Einträge. Der Hinweis steht im Kartenbildschirm.

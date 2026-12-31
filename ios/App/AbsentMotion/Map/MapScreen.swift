@@ -23,7 +23,7 @@ struct MapScreen: View {
     @State private var query = ""
     @State private var places: [MapPlace] = []
     @State private var picked: MapPlace?
-    @State private var zoomable = false
+    @State private var quality = MapQuality.quad
     @State private var progress: Double?
     @State private var work: Task<Void, Never>?
     @State private var notice: Int32?
@@ -55,18 +55,24 @@ struct MapScreen: View {
 
     private func chooser(_ service: MapService) -> some View {
         VStack(spacing: 8) {
-            SearchField($search, hint: tr(R.map_search)).frame(height: 38)
+            HStack(spacing: 8) {
+                SearchField($search, hint: tr(R.map_search)).frame(height: 38)
+                Press(tr(R.world_whole), enabled: progress == nil, scale: 0.96, action: { places = []; picked = nil; search = ""; notice = nil; stage.showWorld() }) {
+                    label(tr(R.world_whole), 13, stage.whole ? Am.OnAccent : Am.OnDark, .bold).lineLimit(1).padding(.horizontal, 12).frame(height: 38).background(stage.whole ? Am.Accent : Am.Field, in: Capsule())
+                }
+                .accessibilityAddTraits(stage.whole ? .isSelected : [])
+            }
             ZStack(alignment: .top) {
                 MapCanvas(stage: stage, service: service, map: style) { fault in Task { @MainActor in notice = fault.text } }
                     .overlay(alignment: .top) { MapCreditBar() }
-                    .aspectRatio(CGFloat(state.scene.width) / CGFloat(max(state.scene.height, 1)), contentMode: .fit)
+                    .aspectRatio(CGFloat(shape.width) / CGFloat(max(shape.height, 1)), contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .allowsHitTesting(progress == nil)
                 if !places.isEmpty { results }
             }
             chips(styles, active: { $0.id == style }, name: { tr($0.name) }) { style = $0.id; notice = nil }
-            chips([false, true], active: { $0 == zoomable }, name: { tr($0 ? R.map_sharp_zoom : R.map_sharp_1080) }) { zoomable = $0 }
+            chips(MapQuality.allCases, active: { $0 == quality }, name: { tr($0.name) }) { quality = $0 }
             if let notice { label(tr(notice), 13, Am.Accent).multilineTextAlignment(.center) }
             if let progress {
                 AccentPill(tr(R.map_loading, Int(progress * 100)) + " · " + tr(R.cancel), primary: false, wide: true) { work?.cancel() }
@@ -78,6 +84,11 @@ struct MapScreen: View {
         .padding(.horizontal, 12).padding(.bottom, 8)
         .debounce(search, into: $query)
         .task(id: query) { await find(service) }
+    }
+
+    private var shape: (width: Int, height: Int) {
+        let scene = (width: Int(state.scene.width), height: Int(state.scene.height))
+        return stage.whole ? MapPlan.worldShape(sceneWidth: scene.width, sceneHeight: scene.height) : scene
     }
 
     private var styles: [MapStyle] { MapStyle.known + (own.isEmpty ? [] : [MapStyle(id: own, name: R.map_style_own)]) }
@@ -139,7 +150,7 @@ struct MapScreen: View {
 
     private func add(_ service: MapService) {
         guard let area = stage.area, let scope else { return }
-        let size = MapPlan.size(sceneWidth: Int(state.scene.width), sceneHeight: Int(state.scene.height), zoomable: zoomable)
+        let size = MapPlan.size(sceneWidth: shape.width, sceneHeight: shape.height, quality: quality)
         let plan = MapPlan(area: area, width: size.width, height: size.height), map = style
         let sceneSize = (width: Int(state.scene.width), height: Int(state.scene.height))
         let title = tr(R.map_title)

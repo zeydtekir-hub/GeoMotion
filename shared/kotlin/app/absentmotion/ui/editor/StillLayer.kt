@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import app.absentmotion.editor.EditorState
 import app.absentmotion.platform.PlatformFeatures
 
-private val EditorState.covered: Boolean get() = effectBrowserOpen || presetsOpen || mediaBrowserOpen || mapOpen || toolOpen != 0
+private val EditorState.covered: Boolean get() = effectBrowserOpen || presetsOpen || mediaBrowserOpen || mapOpen || worldOpen || toolOpen != 0
 
 internal fun Modifier.stillLayer(state: EditorState, movesInPlayback: Boolean = false): Modifier = graphicsLayer {
     if (PlatformFeatures.stillLayers && (state.covered || (state.playing && !movesInPlayback))) compositingStrategy = CompositingStrategy.Offscreen

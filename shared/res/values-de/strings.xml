@@ -3878,4 +3878,23 @@
     <string name="map_err_style">MapTiler kennt diese Karte nicht.</string>
     <string name="map_err_network">Die Karte konnte nicht geladen werden. Prüfe deine Internetverbindung.</string>
     <string name="map_err_add">Die Karte konnte nicht ins Projekt eingefügt werden.</string>
+    <string name="world_title">Weltkarte</string>
+    <string name="world_ocean">Meer</string>
+    <string name="world_new">Weltkarte mit Ländern</string>
+    <string name="world_whole">Ganze Welt</string>
+    <string name="world_search">Land suchen</string>
+    <string name="world_robinson">Natürlich</string>
+    <string name="world_equal">Flächentreu</string>
+    <string name="world_mercator">Mercator</string>
+    <string name="world_violet">Violett</string>
+    <string name="world_night">Nacht</string>
+    <string name="world_light">Hell</string>
+    <string name="world_nature">Natur</string>
+    <string name="world_hint">Tippe Länder an: Jedes wird eine eigene Ebene. Mit zwei Fingern wählst du einen Ausschnitt.</string>
+    <string name="world_source">Daten: Natural Earth 4.1, funktioniert offline. Die Grenzen zeigen die tatsächliche Kontrolle, nicht die rechtliche Anerkennung.</string>
+    <string name="world_make">Projekt erstellen</string>
+    <string name="world_add">Weltkarte einfügen</string>
+    <string name="world_failed">Die Weltkarte konnte nicht erstellt werden.</string>
+    <string name="world_tiles">Lieber Satellitenkarte</string>
+    <string name="map_sharp_qhd">QHD (1440p)</string>
 </resources>

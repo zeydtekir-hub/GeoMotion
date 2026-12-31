@@ -1,0 +1,55 @@
+@testable import AbsentMotion
+import AmApp
+import XCTest
+
+@MainActor
+final class WorldTests: XCTestCase {
+    private var app: IosAppState { IosHost.shared.state! }
+
+    func testTappingFindsTheCountryInEveryProjection() async throws {
+        let atlas = try await WorldHost.shared.atlas()
+        for projection in 0..<3 {
+            let shapes = WorldShapes(atlas: atlas, projection: projection)
+            for code in ["AT", "TR", "BR", "AU"] {
+                let country = try XCTUnwrap(atlas.countries.first { $0.code == code })
+                let box = try XCTUnwrap(shapes.box(Int(country.index)))
+                XCTAssertTrue(CGRect(origin: .zero, size: WorldShapes.size).contains(box))
+                XCTAssertEqual(shapes.country(at: CGPoint(x: box.midX, y: box.midY), reach: 1), Int(country.index), code)
+            }
+            XCTAssertNil(shapes.country(at: CGPoint(x: 5, y: 5), reach: 1))
+        }
+    }
+
+    func testTheChosenWorldBecomesAQhdProject() async throws {
+        let atlas = try await WorldHost.shared.atlas()
+        let picked = try ["AT", "TR"].map { code in try XCTUnwrap(atlas.countries.first { $0.code == code }).index }
+        let wish = WorldWish(projection: 0, look: 0, picked: picked.map { KotlinInt(int: $0) }, left: 0, top: 0, part: 1)
+        let id = try await WorldHost.shared.create(app: app, atlas: atlas, wish: wish, width: 2560, height: 1440)
+        let made = try XCTUnwrap(id)
+        defer { app.store.delete(id: made, aiDir: nil, keep: false) }
+        try await app.open(id: made)
+        let editor = try XCTUnwrap(app.editor)
+        XCTAssertEqual(editor.scene.width, 2560)
+        XCTAssertEqual(editor.scene.height, 1440)
+        XCTAssertEqual(editor.scene.layers.count, 4)
+        try await photograph()
+        try await app.close()
+    }
+
+    func testThePartStaysInsideTheWorld() {
+        XCTAssertEqual(WorldPart.whole.moved(x: 0.4, y: 0.4), .whole)
+        let near = WorldPart.whole.zoomed(by: 4, x: 0.5, y: 0.5)
+        XCTAssertEqual(near.size, 0.25, accuracy: 1e-9)
+        XCTAssertEqual(near.left, 0.375, accuracy: 1e-9)
+        XCTAssertEqual(near.moved(x: 10, y: -10), WorldPart(left: 0, top: 0.75, size: 0.25))
+        XCTAssertEqual(near.zoomed(by: 0.01, x: 0, y: 0), .whole)
+    }
+
+    private func photograph() async throws {
+        try await Task.sleep(for: .seconds(4))
+        guard let folder = ProcessInfo.processInfo.environment["LOOK_DIR"] else { return }
+        let wish = URL(filePath: folder).appending(path: "world-project.wish")
+        try Data().write(to: wish)
+        for _ in 0..<300 where FileManager.default.fileExists(atPath: wish.path) { try await Task.sleep(for: .milliseconds(100)) }
+    }
+}

@@ -32,17 +32,29 @@ final class MapTests: XCTestCase {
     }
 
     func testTheMapIs1080pUnlessItIsForZooming() {
-        let normal = MapPlan.size(sceneWidth: 1080, sceneHeight: 1920, zoomable: false), sharp = MapPlan.size(sceneWidth: 1080, sceneHeight: 1920, zoomable: true)
+        let normal = MapPlan.size(sceneWidth: 1080, sceneHeight: 1920, quality: .full), sharp = MapPlan.size(sceneWidth: 1080, sceneHeight: 1920, quality: .zoom)
         XCTAssertEqual(normal.width, 1080)
         XCTAssertEqual(normal.height, 1920)
         XCTAssertEqual(sharp.width, 2304)
         XCTAssertEqual(sharp.height, 4096)
-        let small = MapPlan.size(sceneWidth: 1280, sceneHeight: 720, zoomable: false), large = MapPlan.size(sceneWidth: 3840, sceneHeight: 2160, zoomable: false)
+        let small = MapPlan.size(sceneWidth: 1280, sceneHeight: 720, quality: .full), large = MapPlan.size(sceneWidth: 3840, sceneHeight: 2160, quality: .full)
         XCTAssertEqual(small.width, 1920)
         XCTAssertEqual(small.height, 1080)
         XCTAssertEqual(large.width, 1920)
         XCTAssertEqual(large.height, 1080)
-        XCTAssertEqual(MapPlan.size(sceneWidth: 8000, sceneHeight: 1000, zoomable: false).width, 4096)
+        XCTAssertEqual(MapPlan.size(sceneWidth: 8000, sceneHeight: 1000, quality: .full).width, 4096)
+    }
+
+    func testTheWholeWorldIsWideAndQhd() {
+        let shape = MapPlan.worldShape(sceneWidth: 1080, sceneHeight: 1920), size = MapPlan.size(sceneWidth: shape.width, sceneHeight: shape.height, quality: .quad)
+        XCTAssertEqual(size.width, 2560)
+        XCTAssertEqual(size.height, 1440)
+        let plan = MapPlan(area: .world(ratio: 9.0 / 16), width: size.width, height: size.height)
+        XCTAssertEqual(Set(plan.tiles.map(\.column)), Set(0..<(1 << plan.zoom)))
+        XCTAssertEqual(plan.tiles.map(\.frame.minX).min(), 0)
+        XCTAssertEqual(plan.tiles.map(\.frame.maxX).max(), 2560)
+        XCTAssertLessThanOrEqual(plan.tiles.map(\.frame.minY).min() ?? 1, 0)
+        XCTAssertGreaterThanOrEqual(plan.tiles.map(\.frame.maxY).max() ?? 0, 1440)
     }
 
     func testPlacesAreRead() throws {

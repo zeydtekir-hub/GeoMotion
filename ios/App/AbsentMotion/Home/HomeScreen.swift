@@ -9,6 +9,7 @@ struct HomeScreen: View {
     @GestureState private var pulling = false
     @State private var settings = false
     @State private var creating = false
+    @State private var world = false
     @State private var opening = 0
     @State private var element = false
     @State private var search: String?
@@ -45,9 +46,10 @@ struct HomeScreen: View {
             }
             .fill(.bottom).ignoresSafeArea(.keyboard).animation(.enter, value: picked.isEmpty)
         }
-        .unread(drawer || settings)
+        .unread(drawer || settings || world)
         .overlay { Drawer(open: $drawer, side: side) { SettingsDrawer(settings: app.settings, close: { drawer = false }) { drawer = false; settings = true } } }
         .onChange(of: pulling) { _, on in if !on { release(0) } }
+        .overlay { Slide(open: world) { WorldHomeScreen(app: app, close: { world = false }) { host.made(id: $0) } } }
         .overlay { Slide(open: settings, card: tablet || desk) { SettingsPage(settings: app.settings, restored: host.reload) { settings = false } } }
     }
 
@@ -86,6 +88,7 @@ struct HomeScreen: View {
             .onChange(of: covered, initial: true) { _, now in chrome.covered = now }
             .onChange(of: chrome.newAsked, initial: true) { _, asked in if asked { chrome.newAsked = false; new() } }
             .onChange(of: chrome.settingsAsked, initial: true) { _, asked in if asked { chrome.settingsAsked = false; creating = false; settings = true } }
+            .onChange(of: WorldDoor.shared.asked, initial: true) { _, asked in if asked { WorldDoor.shared.asked = false; world = true } }
             .onDisappear { chrome.covered = false }
     }
 
@@ -94,7 +97,7 @@ struct HomeScreen: View {
             let width = Room.size.width, right = direction == .rightToLeft
             let from = right ? width - g.startLocation.x : g.startLocation.x, by = right ? -g.translation.width : g.translation.width
             if !side.held {
-                guard host.page != 3, !drawer, !settings, !creating, from < width / 2, by > 0, abs(g.translation.height) < by else { return }
+                guard host.page != 3, !drawer, !settings, !world, !creating, from < width / 2, by > 0, abs(g.translation.height) < by else { return }
                 side.take()
             }
             side.follow(by - 24)
@@ -108,7 +111,7 @@ struct HomeScreen: View {
         if speed > 300 || speed > -300 && side.at > 0.35 { drawer = true } else { side.close() }
     }
 
-    private var covered: Bool { settings || creating || drawer || !host.chosen.isEmpty || !deleting.isEmpty || !host.reports().isEmpty || customizing || host.asks.busy }
+    private var covered: Bool { settings || world || creating || drawer || !host.chosen.isEmpty || !deleting.isEmpty || !host.reports().isEmpty || customizing || host.asks.busy }
 
     private func new() {
         element = HomeScreenKt.doNewProjectIsAsset(page: host.page, tab: host.tab)
@@ -289,7 +292,7 @@ struct HomeChips: View {
             ForEach(Array([R.home_tab_projects, R.home_tab_assets, R.presets].enumerated()), id: \.offset) { i, name in
                 let on = Int(host.tab) == i
                 Press(tr(name), action: { if !on { Haptic.tick() }; animate { host.tab = Int32(i) } }) {
-                    label(tr(name), 15, on ? Am.OnAccent : Am.HomeMid, on ? .bold : .medium).lineLimit(1).minimumScaleFactor(0.65).padding(.horizontal, 6).fill()
+                    label(tr(name), 15, on ? Am.OnNavy : Am.HomeMid, on ? .bold : .medium).lineLimit(1).minimumScaleFactor(0.65).padding(.horizontal, 6).fill()
                         .background { if on { Capsule().fill(Am.HomeAccent).matchedGeometryEffect(id: "tab", in: space) } }
                 }
                 .accessibilityAddTraits(on ? .isSelected : [])
@@ -342,6 +345,7 @@ private struct ProjectsPane: View {
         VStack(spacing: 0) {
             if !desk { HomeChips(host: host).padding(.horizontal, -16).padding(.top, 8) }
             if host.tab == 0 && inside == nil && query.isEmpty && filled && !desk { NewProjectHero { HomeChrome.shared.newAsked = true }.frame(maxWidth: tablet ? 560 : .infinity).wide(.leading).padding(.top, 14) }
+            if host.tab == 0 && inside == nil && query.isEmpty && filled && !desk { WorldCard().frame(maxWidth: tablet ? 560 : .infinity).wide(.leading).padding(.top, 10) }
             if (filled || inside != nil) && !desk { ListHeader(settings: app.settings, title: inside?.name ?? (host.tab == 0 ? tr(R.home_your_projects) : ""), trash: trash, back: inside == nil ? nil : { folder(nil) }).padding(.top, 13) }
             HStack(spacing: 8) {
                 if app.settings.xmlUpload { ImportButton(icon: HomeIcons.shared.ImportFile, text: tr(host.tab == 1 ? R.home_import_asset_row : R.home_import_project_row), action: host.upload) }
@@ -414,6 +418,7 @@ private struct ProjectsPane: View {
                 label(tr(R.home_empty_projects), 24, Am.Navy, .bold).multilineTextAlignment(.center).padding(.top, 18)
                 label(tr(R.home_empty_projects_body), 16, Am.HomeMid).multilineTextAlignment(.center).frame(maxWidth: 320).padding(.top, 6)
                 BigButton(tr(R.home_create_project), icon: HomeIcons.shared.Plus) { HomeChrome.shared.newAsked = true }.frame(width: 240).padding(.top, 22)
+                if !desk { WorldCard().frame(maxWidth: 340).padding(.top, 14) }
                 if desk { label(tr(R.desk_drop_hint), 14, Am.HomeDim).multilineTextAlignment(.center).padding(.top, 16) }
                 if host.hasTrash { deleted.padding(.top, 8) }
             }
@@ -467,11 +472,11 @@ private struct ImportFace: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Icon(icon, 20, Am.HomeAccent).box(34).background(Am.HomeAccent.opacity(0.14), in: Circle())
+            Icon(icon, 18, Am.HomeAccent).box(30).background(Am.HomeAccent.opacity(0.14), in: Circle())
             label(text, 14, Am.Navy, .medium).lineSpacing(1.3).lineLimit(3).minimumScaleFactor(0.85).multilineTextAlignment(.leading).wide(.leading)
-            Icon(HomeIcons.shared.ChevronRight, 18, Am.HomeMid)
+            Icon(HomeIcons.shared.ChevronRight, 14, Am.HomeMid)
         }
-        .padding(.horizontal, 12).padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 52, maxHeight: .infinity).homeCard(24)
+        .padding(.horizontal, 9).padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 52, maxHeight: .infinity).homeCard(24)
     }
 }
 

@@ -8,6 +8,26 @@ struct MapArea: Equatable {
     var height: Double
 }
 
+enum MapQuality: Int, CaseIterable {
+    case full, quad, zoom
+
+    var shortSide: Double {
+        switch self {
+        case .full: 1080
+        case .quad: 1440
+        case .zoom: .infinity
+        }
+    }
+
+    var name: Int32 {
+        switch self {
+        case .full: R.map_sharp_1080
+        case .quad: R.map_sharp_qhd
+        case .zoom: R.map_sharp_zoom
+        }
+    }
+}
+
 struct MapTile: Equatable {
     let column: Int
     let row: Int
@@ -17,7 +37,6 @@ struct MapTile: Equatable {
 struct MapPlan {
     static let tilePixels = 1024.0
     static let deepest = 22
-    static let shortSide = 1080.0
     static let longestSide = 4096.0
 
     let zoom: Int
@@ -46,9 +65,17 @@ struct MapPlan {
         self.height = height
     }
 
-    static func size(sceneWidth: Int, sceneHeight: Int, zoomable: Bool) -> (width: Int, height: Int) {
+    static func size(sceneWidth: Int, sceneHeight: Int, quality: MapQuality) -> (width: Int, height: Int) {
         let limit = longestSide / Double(max(sceneWidth, sceneHeight, 1))
-        let scale = zoomable ? limit : min(shortSide / Double(max(min(sceneWidth, sceneHeight), 1)), limit)
+        let scale = min(quality.shortSide / Double(max(min(sceneWidth, sceneHeight), 1)), limit)
         return (max(Int((Double(sceneWidth) * scale).rounded()), 1), max(Int((Double(sceneHeight) * scale).rounded()), 1))
     }
+
+    static func worldShape(sceneWidth: Int, sceneHeight: Int) -> (width: Int, height: Int) {
+        Double(sceneWidth) >= Double(sceneHeight) * 1.5 ? (sceneWidth, sceneHeight) : (16, 9)
+    }
+}
+
+extension MapArea {
+    static func world(ratio: Double) -> MapArea { MapArea(x: 0, y: max(0.6925 - ratio, 0), width: 1, height: ratio) }
 }

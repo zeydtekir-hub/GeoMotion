@@ -1,16 +1,30 @@
 import MapKit
 import SwiftUI
 
+@Observable
 final class MapStage {
-    fileprivate(set) weak var map: MKMapView?
+    @ObservationIgnored fileprivate(set) weak var map: MKMapView?
+    fileprivate(set) var whole = false
 
     var area: MapArea? {
         guard let map, map.bounds.width > 0 else { return nil }
+        if whole { return .world(ratio: map.bounds.height / map.bounds.width) }
         let seen = map.visibleMapRect, world = MKMapSize.world
         return MapArea(x: seen.minX / world.width, y: seen.minY / world.height, width: seen.width / world.width, height: seen.height / world.height)
     }
 
+    func showWorld() {
+        whole = true
+        DispatchQueue.main.async { [self] in
+            guard whole, let map, let area else { return }
+            map.layoutIfNeeded()
+            let world = MKMapSize.world
+            map.setVisibleMapRect(MKMapRect(x: 0, y: area.y * world.height, width: world.width, height: area.height * world.height), animated: false)
+        }
+    }
+
     func show(_ place: MapPlace) {
+        whole = false
         guard let map else { return }
         let corner = MKMapPoint(CLLocationCoordinate2D(latitude: place.north, longitude: place.west)), far = MKMapPoint(CLLocationCoordinate2D(latitude: place.south, longitude: place.east))
         let width = far.x >= corner.x ? far.x - corner.x : far.x - corner.x + MKMapSize.world.width
@@ -50,7 +64,7 @@ struct MapCanvas: UIViewRepresentable {
     let map: String
     let failed: @Sendable (MapFault) -> Void
 
-    func makeCoordinator() -> Painter { Painter() }
+    func makeCoordinator() -> Painter { Painter(stage: stage) }
 
     func makeUIView(context: Context) -> MKMapView {
         let view = MKMapView()
@@ -73,6 +87,15 @@ struct MapCanvas: UIViewRepresentable {
     }
 
     final class Painter: NSObject, MKMapViewDelegate {
+        private let stage: MapStage
+
+        init(stage: MapStage) { self.stage = stage }
+
+        func mapView(_ mapView: MKMapView, regionWillChangeAnimated animated: Bool) {
+            let touched = (mapView.subviews.first?.gestureRecognizers ?? []).contains { [.began, .changed, .ended].contains($0.state) }
+            if touched && stage.whole { stage.whole = false }
+        }
+
         func mapView(_ mapView: MKMapView, rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {
             (overlay as? MKTileOverlay).map(MKTileOverlayRenderer.init(tileOverlay:)) ?? MKOverlayRenderer(overlay: overlay)
         }

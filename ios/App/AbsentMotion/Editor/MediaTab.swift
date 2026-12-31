@@ -124,8 +124,11 @@ struct MediaTab: View {
             }
             .padding(6).frame(width: width, height: height)
         case .map:
-            MediaSquare(icon: HomeIcons.shared.Map, text: tr(R.map_title), active: false) { state.playing = false; state.mapOpen = true }
-                .padding(6).frame(width: width, height: height)
+            VStack(spacing: 5) {
+                MediaSquare(icon: HomeIcons.shared.Map, text: tr(R.world_title), active: false) { state.playing = false; state.worldOpen = true }
+                MediaSquare(icon: HomeIcons.shared.Map, text: tr(R.map_title), active: false) { state.playing = false; state.mapOpen = true }
+            }
+            .padding(6).frame(width: width, height: height)
         case .access:
             AccessNotice(blocked: blocked, ask: ask, text: some ? R.media_permission_partial : R.media_permission_body, allow: some ? R.media_permission_more : R.sounds_permission_allow)
                 .padding(6).frame(width: tall ? space.width : 168, height: tall ? 120 : space.height)

@@ -3914,4 +3914,23 @@
     <string name="map_err_style">MapTiler does not know this map.</string>
     <string name="map_err_network">The map could not be loaded. Check your internet connection.</string>
     <string name="map_err_add">The map could not be added to the project.</string>
+    <string name="world_title">World map</string>
+    <string name="world_ocean">Ocean</string>
+    <string name="world_new">World map with countries</string>
+    <string name="world_whole">Whole world</string>
+    <string name="world_search">Find a country</string>
+    <string name="world_robinson">Natural</string>
+    <string name="world_equal">Equal area</string>
+    <string name="world_mercator">Mercator</string>
+    <string name="world_violet">Violet</string>
+    <string name="world_night">Night</string>
+    <string name="world_light">Light</string>
+    <string name="world_nature">Nature</string>
+    <string name="world_hint">Tap countries: each one becomes its own layer. Pinch to choose a part.</string>
+    <string name="world_source">Data: Natural Earth 4.1, works offline. Borders show actual control, not legal recognition.</string>
+    <string name="world_make">Create project</string>
+    <string name="world_add">Add world map</string>
+    <string name="world_failed">The world map could not be created.</string>
+    <string name="world_tiles">Satellite map instead</string>
+    <string name="map_sharp_qhd">QHD (1440p)</string>
 </resources>

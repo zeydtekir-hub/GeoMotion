@@ -34,6 +34,10 @@ final class LookTests: XCTestCase {
             if first != nil { try await photograph("\(name)-first") }
             app.firstRun = nil
             try await photograph("\(name)-home")
+            WorldDoor.shared.asked = true
+            try await Task.sleep(for: .seconds(3))
+            try await photograph("\(name)-world")
+            WorldDoor.shared.closing += 1
             HomeChrome.shared.newAsked = true
             try await photograph("\(name)-new")
             try await app.open(id: id)
