@@ -38,6 +38,8 @@ internal class Outline(val rings: List<FloatArray>) {
     val x = (xs.min() + xs.max()) / 2
     val y = (ys.min() + ys.max()) / 2
 
+    fun centred() = rings.map { ring -> FloatArray(ring.size) { ring[it] - if (it % 2 == 0) x else y } }
+
     fun svg() = buildString {
         for (ring in rings) {
             for (i in ring.indices step 2) {
@@ -51,7 +53,7 @@ internal class Outline(val rings: List<FloatArray>) {
     }
 }
 
-internal fun Scene.withWorld(atlas: WorldAtlas, frame: WorldFrame, look: WorldLook, picked: List<WorldCountry>, at: Int, seconds: Int, names: WorldNames): Pair<Scene, Long>? {
+internal fun Scene.withWorld(atlas: WorldAtlas, frame: WorldFrame, look: WorldLook, picked: List<WorldCountry>, at: Int, seconds: Int, names: WorldNames, flags: Map<WorldCountry, FlagPicture> = emptyMap()): Pair<Scene, Long>? {
     val world = Outline(atlas.countries.flatMap { atlas.outline(it, frame, WORLD_DETAIL) }.ifEmpty { return null })
     val line = maxOf(minOf(frame.width, frame.height) / 1440f * 1.6f, 0.5f)
     fun shape(scene: Scene, label: String, x: Float, y: Float, colour: Int, attrs: Map<String, String>, children: List<XmlNode>) = Layer(XmlNode(
@@ -69,7 +71,10 @@ internal fun Scene.withWorld(atlas: WorldAtlas, frame: WorldFrame, look: WorldLo
     next = next.add(base)
     for (country in picked) {
         val outline = Outline(atlas.outline(country, frame, COUNTRY_DETAIL).ifEmpty { null } ?: continue)
-        next = next.add(shape(next, names.country(country), outline.x - world.x, outline.y - world.y, look.picked, mapOf("parent" to "${base.id}"), land(outline, look.border, line)))
+        val land = shape(next, names.country(country), outline.x - world.x, outline.y - world.y, look.picked, mapOf("parent" to "${base.id}"), land(outline, look.border, line))
+        next = next.add(land)
+        val flag = flags[country] ?: continue
+        next = next.withFlag(land.id, flag, flagBox(outline.centred()) ?: continue)
     }
     return next to next.layers.last().id
 }

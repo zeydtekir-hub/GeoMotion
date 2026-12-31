@@ -65,6 +65,9 @@ Icon (`ios/icon.py`), Webtexturen und Paketbilder sind selbst erzeugt. Keine neu
 | [world-atlas](https://github.com/topojson/world-atlas) 2.0.2 | ISC | Quelle der Natural-Earth-Daten als TopoJSON |
 | [i18n-iso-countries](https://github.com/michaelwittig/node-i18n-iso-countries) 7.14.0 | MIT | Ländernamen und ISO-Codes in `shared/assets/geo/countries.tsv`, einzelne Namen angepasst |
 | [historical-basemaps](https://github.com/aourednik/historical-basemaps), André Ourednik und Mitwirkende, Commit `2bc211e` vom 1.12.2026 | GPL-3.0 | 59 Weltkarten von 123.000 v. Chr. bis 2012 in `shared/assets/geo/history`; geändert: gleichnamige Gebiete vereint, vereinfacht, Namen übersetzt (`tools/history_names.tsv`), fehlende Namen für Schweiz und Taiwan ergänzt |
+| [flag-icons](https://github.com/lipis/flag-icons) 7.10.0, Panayiotis Lipiridis | MIT | moderne Flaggen in `shared/assets/geo/flags`, in PNG umgewandelt |
+
+Die historischen Flaggen in `shared/assets/geo/flags` sind selbst gezeichnet (`tools/build_flags.py`, dort `DRAWN`); teils vereinfacht ohne Wappen. Erzeugt mit `python3 tools/build_flags.py <flag-icons>` (braucht Playwright und Pillow, nur beim Erzeugen).
 
 Historische Karten erzeugt mit `python3 -I tools/build_history.py <historical-basemaps> <i18n-iso-countries>` (braucht `shapely`, nur beim Erzeugen). Die Daten stehen unter GPL-3.0, der Lizenztext liegt in `shared/assets/licenses.txt`. Wer die App weitergibt, muss den Quelltext mit anbieten; das öffentliche Repo erfüllt das. Mit den Regeln des App Store verträgt sich die GPL nicht.
 

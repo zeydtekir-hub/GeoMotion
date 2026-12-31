@@ -57,7 +57,7 @@ final class HistoryTests: XCTestCase {
 
     func testAnEmpireChangesThroughTheYears() async throws {
         let (_, first) = try await empire(1500), (_, second) = try await empire(1700), (atlas, last) = try await empire(1914)
-        let wish = WorldWish(projection: 0, look: 0, picked: [first, second, last], left: 0.42, top: 0.12, part: 0.3, morph: true)
+        let wish = WorldWish(projection: 0, look: 0, picked: [first, second, last], left: 0.42, top: 0.12, part: 0.3, morph: true, flags: [])
         let id = try await WorldHost.shared.create(app: app, atlas: atlas, wish: wish, width: 2560, height: 1440)
         let made = try XCTUnwrap(id)
         defer { app.store.delete(id: made, aiDir: nil, keep: false) }

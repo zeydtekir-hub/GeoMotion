@@ -57,7 +57,9 @@ fun Scene.withShapeMorph(id: Long, wish: MorphWish, frame: Int): ShapeResult {
     val target = goal.map { contour -> contour.copy(knots = contour.knots.map { it.movedBy(way) }) }.mapped(toLayer).rings(tolerance) ?: return failed
     val still = if (chained) this else update(id) { it.withOutline(now) }
     val morphed = still.withMorph(id, target, frame, frame + frames, MORPH_EASING, tolerance) ?: return failed
-    return ShapeResult(if (wish.hides && layer(wish.target)?.locked == false) morphed.update(wish.target) { it.withHidden(true) } else morphed)
+    val flagged = morphed.withFlagMorph(id, flagAt(wish.target, frame + frames)?.let(::flagPicture),
+        now.rings(tolerance)?.let(::flagBox) ?: return failed, flagBox(target) ?: return failed, frame, frame + frames)
+    return ShapeResult(if (wish.hides && layer(wish.target)?.locked == false) flagged.update(wish.target) { it.withHidden(true) } else flagged)
 }
 
 suspend fun EditorState.morphShape(id: Long, wish: MorphWish): Int? {

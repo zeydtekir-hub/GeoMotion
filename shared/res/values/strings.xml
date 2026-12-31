@@ -4004,4 +4004,13 @@
     <string name="map_detail_layer">Map, close-up</string>
     <string name="map_move_music">On the beat of your music</string>
     <string name="map_move_no_music">Add your music first and the move lands on its beats by itself. Without music it uses this tempo.</string>
+    <string name="flag_title">Flag</string>
+    <string name="flag_layer">Flag: %1$s</string>
+    <string name="flag_search">Find a flag</string>
+    <string name="flag_none">No flag</string>
+    <string name="flag_own">Own picture</string>
+    <string name="flag_failed">The flag could not be added.</string>
+    <string name="flag_choose">Choose the flag for %1$s</string>
+    <string name="flag_note">The flag becomes its own layer, cut to this shape. Drag, scale or turn it in the preview.</string>
+    <string name="world_flags">Fill with flags</string>
 </resources>

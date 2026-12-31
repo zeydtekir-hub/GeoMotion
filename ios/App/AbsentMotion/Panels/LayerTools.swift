@@ -7,23 +7,24 @@ struct LayerTools: View {
     @Environment(\.editorScope) private var scope
     @State private var acts = Acts()
 
-    @Observable final class Acts { var properties = false; var moving = false; var captions = false; var combining = false; var morphing = false }
+    @Observable final class Acts { var properties = false; var moving = false; var captions = false; var combining = false; var morphing = false; var flagging = false }
 
     var body: some View {
         let layer = state.selectedLayer
         ZStack {
             if acts.properties { ElementProperties(state: state) { acts.properties = false } }
             else if let scope {
-                Hosted(make: { [acts] in LayerToolsHost(state: state, scope: scope, properties: { acts.properties = true }, cameraMoves: { acts.moving = true }, captions: { acts.captions = true }, combine: { acts.combining = true }, morph: { acts.morphing = true }) }, start: { $0.start() }, stop: { $0.stop() }) { host in
+                Hosted(make: { [acts] in LayerToolsHost(state: state, scope: scope, properties: { acts.properties = true }, cameraMoves: { acts.moving = true }, captions: { acts.captions = true }, combine: { acts.combining = true }, morph: { acts.morphing = true }, flag: { acts.flagging = true }) }, start: { $0.start() }, stop: { $0.stop() }) { host in
                     tools(host, layer).aiDialogs(host.ai, state: state)
                 }
             }
         }
-        .onChange(of: state.selectedId, initial: true) { _, _ in acts.properties = false; acts.moving = false; acts.captions = false; acts.combining = false; acts.morphing = false; state.loopOpen = false }
+        .onChange(of: state.selectedId, initial: true) { _, _ in acts.properties = false; acts.moving = false; acts.captions = false; acts.combining = false; acts.morphing = false; acts.flagging = false; state.loopOpen = false }
         .layer(acts.captions) { CaptionsSheet(state: state, clipId: state.selectedId?.int64Value) { acts.captions = false } }
         .layer(state.loopOpen ? layer : nil) { LoopSheet(state: state, layer: $0) { state.loopOpen = false } }
         .layer(acts.combining ? layer : nil) { CombineSheet(state: state, ids: [$0.id]) { acts.combining = false } }
         .layer(acts.morphing ? layer : nil) { MorphSheet(state: state, layer: $0) { acts.morphing = false } }
+        .layer(acts.flagging ? layer : nil) { FlagLayerSheet(state: state, layer: $0) { acts.flagging = false } }
         .layer(acts.moving && layer?.kind == "camera" ? layer : nil) { CameraMovesSheet(state: state, id: $0.id) { acts.moving = false } }
     }
 

@@ -134,6 +134,9 @@ struct WorldChooser<Extra: View, Below: View>: View {
     @State private var part = WorldPart.whole
     @State private var search = ""
     @State private var morph = false
+    @AppStorage("world.flags") private var flagged = true
+    @State private var ownFlags: [WorldKey: String] = [:]
+    @State private var flagFor: WorldCountry?
     @State private var busy = false
     @State private var failed = false
 
@@ -157,6 +160,7 @@ struct WorldChooser<Extra: View, Below: View>: View {
                 }
                 if years.count > 1 { WorldYears(years: years, active: year) { year = $0 }.disabled(busy) }
                 if picked.isEmpty { label(tr(year == 0 ? R.world_hint : R.world_hint_history), 13, Am.OnDarkDim).multilineTextAlignment(.center).lineLimit(3).frame(minHeight: 34) } else { chosen }
+                if !picked.isEmpty { waving }
                 if picked.count > 1 { change }
                 styles.disabled(busy)
                 extra()
@@ -168,6 +172,11 @@ struct WorldChooser<Extra: View, Below: View>: View {
             .padding(.horizontal, 12).padding(.bottom, 8)
         }
         .modifier(SwipeBack(back: { if !busy { close() } }))
+        .layer(flagFor) { country in
+            FlagSheet(title: WorldHost.shared.name(country: country), chosen: flag(country), close: { flagFor = nil }, pick: { choose(flag: $0, for: country) }) {
+                DialogPill(tr(R.flag_none), primary: false, editor: true) { choose(flag: "", for: country) }.frame(maxWidth: .infinity)
+            }
+        }
         .task { await loadYears() }
         .task(id: wanted) { await load() }
     }
@@ -210,14 +219,43 @@ struct WorldChooser<Extra: View, Below: View>: View {
             HStack(spacing: 6) {
                 ForEach(picked, id: \.key) { country in
                     let name = WorldHost.shared.name(country: country)
-                    Press(name, enabled: !busy, scale: 0.96, action: { toggle(country) }) {
-                        HStack(spacing: 6) { label(name, 13, Am.OnDark, .bold).lineLimit(1); Icon(ChromeIcons.shared.Close, 12, Am.OnDarkDim) }
-                            .padding(.horizontal, 12).frame(height: 34).overlay { Capsule().strokeBorder(Am.Accent, lineWidth: 1.5) }
+                    HStack(spacing: 0) {
+                        if flagged {
+                            Press(tr(R.flag_choose, name), enabled: !busy, scale: 0.94, action: { flagFor = country }) {
+                                Group {
+                                    if let key = flag(country) { FlagImage(key: key) } else { Icon(OutlineIcons.shared.Flag, 18, Am.OnDarkDim).fill().background(Am.Field).rounded(4) }
+                                }
+                                .frame(width: 29, height: 22).padding(.leading, 11).frame(height: 34).contentShape(Rectangle())
+                            }
+                        }
+                        Press(name, enabled: !busy, scale: 0.96, action: { toggle(country) }) {
+                            HStack(spacing: 6) { label(name, 13, Am.OnDark, .bold).lineLimit(1); Icon(ChromeIcons.shared.Close, 12, Am.OnDarkDim) }
+                                .padding(.leading, flagged ? 8 : 12).padding(.trailing, 12).frame(height: 34).contentShape(Rectangle())
+                        }
                     }
+                    .overlay { Capsule().strokeBorder(Am.Accent, lineWidth: 1.5).allowsHitTesting(false) }
                 }
             }
         }
         .frame(height: 34)
+    }
+
+    private var waving: some View {
+        Press(tr(R.world_flags), enabled: !busy, scale: 0.97, action: { flagged.toggle() }) {
+            label(tr(R.world_flags), 13, flagged ? Am.OnAccent : Am.OnDark, .bold).lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: 36).background(flagged ? Am.Accent : Am.Field, in: Capsule())
+        }
+        .accessibilityAddTraits(flagged ? .isSelected : [])
+    }
+
+    private func flag(_ country: WorldCountry) -> String? {
+        let key = ownFlags[country.key] ?? FlagHost.shared.key(country: country)
+        return key?.isEmpty == true ? nil : key
+    }
+
+    private func choose(flag key: String, for country: WorldCountry) {
+        ownFlags[country.key] = key
+        flagFor = nil
     }
 
     private var change: some View {
@@ -302,7 +340,7 @@ struct WorldChooser<Extra: View, Below: View>: View {
         guard let atlas = shapes?.atlas, ready, !busy else { return }
         busy = true
         failed = false
-        let wish = WorldWish(projection: Int32(projection), look: Int32(look), picked: picked, left: part.left, top: part.top, part: part.size, morph: morph && picked.count > 1)
+        let wish = WorldWish(projection: Int32(projection), look: Int32(look), picked: picked, left: part.left, top: part.top, part: part.size, morph: morph && picked.count > 1, flags: flagged ? picked.map { flag($0) ?? "" } : [])
         Task {
             let done = (try? await make(atlas, wish)) ?? false
             busy = false

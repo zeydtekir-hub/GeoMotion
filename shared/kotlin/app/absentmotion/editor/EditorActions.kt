@@ -160,7 +160,7 @@ fun EditorState.selectAll() {
 
 fun EditorState.deleteSelected() {
     val id = selectedId ?: return
-    edit { it.unparentChildrenOf(setOf(id), sampleMs).remove(id) }
+    edit { s -> s.withTheirFlags(setOf(id)).let { ids -> ids.fold(s.unparentChildrenOf(ids, sampleMs)) { acc, each -> acc.remove(each) } } }
     deselectLayer()
 }
 
@@ -554,7 +554,7 @@ fun EditorState.duplicateChosen() {
 }
 
 fun EditorState.deleteChosen() {
-    val ids = chosenLayers.map { it.id }.toSet()
+    val ids = scene.withTheirFlags(chosenLayers.map { it.id }.toSet())
     if (ids.isEmpty()) return
     edit { s -> ids.fold(s.unparentChildrenOf(ids, sampleMs)) { acc, id -> acc.remove(id) } }
     MultiSelect.clear()

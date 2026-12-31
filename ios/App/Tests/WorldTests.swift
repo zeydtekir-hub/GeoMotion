@@ -28,7 +28,7 @@ final class WorldTests: XCTestCase {
     func testTheChosenWorldBecomesAQhdProject() async throws {
         let atlas = try await WorldHost.shared.atlas(year: 0)
         let picked = try ["AT", "TR"].map { code in try XCTUnwrap(atlas.countries.first { $0.code == code }) }
-        let wish = WorldWish(projection: 0, look: 0, picked: picked, left: 0, top: 0, part: 1, morph: false)
+        let wish = WorldWish(projection: 0, look: 0, picked: picked, left: 0, top: 0, part: 1, morph: false, flags: [])
         let id = try await WorldHost.shared.create(app: app, atlas: atlas, wish: wish, width: 2560, height: 1440)
         let made = try XCTUnwrap(id)
         defer { app.store.delete(id: made, aiDir: nil, keep: false) }
@@ -44,7 +44,7 @@ final class WorldTests: XCTestCase {
     func testTwoCountriesCanBecomeOneThatChanges() async throws {
         let atlas = try await WorldHost.shared.atlas(year: 0)
         let picked = try ["AT", "TR"].map { code in try XCTUnwrap(atlas.countries.first { $0.code == code }) }
-        let wish = WorldWish(projection: 0, look: 0, picked: picked, left: 0.45, top: 0.15, part: 0.2, morph: true)
+        let wish = WorldWish(projection: 0, look: 0, picked: picked, left: 0.45, top: 0.15, part: 0.2, morph: true, flags: [])
         let id = try await WorldHost.shared.create(app: app, atlas: atlas, wish: wish, width: 2560, height: 1440)
         let made = try XCTUnwrap(id)
         defer { app.store.delete(id: made, aiDir: nil, keep: false) }
@@ -56,6 +56,40 @@ final class WorldTests: XCTestCase {
             try await photograph(world: name)
         }
         try await app.close()
+    }
+
+    func testTheFlagTravelsWithTheChangingCountry() async throws {
+        let atlas = try await WorldHost.shared.atlas(year: 1914), today = try await WorldHost.shared.atlas(year: 0)
+        let ottoman = try XCTUnwrap(atlas.countries.first { $0.ownNames.contains("Ottoman Empire") }), turkey = try XCTUnwrap(today.countries.first { $0.code == "TR" })
+        let flags = [ottoman, turkey].map { FlagHost.shared.key(country: $0) ?? "" }
+        XCTAssertEqual(flags, ["ottoman", "tr"])
+        let picked = [ottoman, try XCTUnwrap(today.countries.first { $0.code == "AT" })]
+        let wish = WorldWish(projection: 0, look: 0, picked: picked, left: 0.45, top: 0.15, part: 0.25, morph: true, flags: ["ottoman", "at"])
+        let id = try await WorldHost.shared.create(app: app, atlas: today, wish: wish, width: 2560, height: 1440)
+        let made = try XCTUnwrap(id)
+        defer { app.store.delete(id: made, aiDir: nil, keep: false) }
+        try await app.open(id: made)
+        let editor = try XCTUnwrap(app.editor)
+        XCTAssertEqual(editor.scene.layers.count, 5)
+        let country = try XCTUnwrap(editor.scene.layers.first { FlagHost.shared.has(state: editor, layer: $0) && $0.kind == "shape" && $0.fillType == "color" })
+        for (name, frame) in [("flag-start", 0), ("flag-middle", 60), ("flag-end", 110)] {
+            editor.frame = Int32(frame)
+            try await photograph(world: name)
+        }
+        editor.frame = 0
+        let changed = try await FlagHost.shared.set(state: editor, layer: country, key: "ussr")
+        XCTAssertTrue(changed.boolValue)
+        XCTAssertEqual(editor.scene.layers.count, 5)
+        XCTAssertNotEqual(editor.selectedId?.int64Value, country.id)
+        try await photograph(world: "flag-changed")
+        try await app.close()
+    }
+
+    func testEveryFlagHasAPicture() async {
+        for flag in FlagHost.shared.all() {
+            let picture = await FlagPictures.small(flag.key)
+            XCTAssertNotNil(picture, flag.key)
+        }
     }
 
     func testThePreviewShowsWhatTheProjectGets() async throws {

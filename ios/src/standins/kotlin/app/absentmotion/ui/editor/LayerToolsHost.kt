@@ -18,13 +18,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-class LayerToolsHost(val state: EditorState, private val scope: CoroutineScope, properties: () -> Unit, cameraMoves: () -> Unit, captions: () -> Unit, combine: () -> Unit, morph: () -> Unit) {
+class LayerToolsHost(val state: EditorState, private val scope: CoroutineScope, properties: () -> Unit, cameraMoves: () -> Unit, captions: () -> Unit, combine: () -> Unit, morph: () -> Unit, flag: () -> Unit) {
     private val context = android.content.Desk.context
     val ai = AiTools(context, state, scope)
     private var shooting by mutableStateOf(false)
     private var posable by mutableStateOf(false)
     private var own by mutableStateOf(emptyList<ToolButtonUi>())
-    private val acts = TileActs(properties, cameraMoves, captions, { ai.apply(AiAction.Reverse) }, combine, morph, ::screenshot)
+    private val acts = TileActs(properties, cameraMoves, captions, { ai.apply(AiAction.Reverse) }, combine, morph, flag, ::screenshot)
     private val logic = Logic {
         val layer = state.selectedLayer
         CompositionLocalProvider(LocalEditorScope provides scope) {

@@ -3968,4 +3968,13 @@
     <string name="map_detail_layer">Karte, Nahaufnahme</string>
     <string name="map_move_music">Genau auf dem Beat deiner Musik</string>
     <string name="map_move_no_music">Füge zuerst deine Musik ein, dann sitzt die Fahrt von selbst auf dem Beat. Ohne Musik gilt dieses Tempo.</string>
+    <string name="flag_title">Flagge</string>
+    <string name="flag_layer">Flagge: %1$s</string>
+    <string name="flag_search">Flagge suchen</string>
+    <string name="flag_none">Keine Flagge</string>
+    <string name="flag_own">Eigenes Bild</string>
+    <string name="flag_failed">Die Flagge konnte nicht eingefügt werden.</string>
+    <string name="flag_choose">Flagge für %1$s wählen</string>
+    <string name="flag_note">Die Flagge wird eine eigene Ebene, zugeschnitten auf diese Form. In der Vorschau verschieben, vergrößern oder drehen.</string>
+    <string name="world_flags">Mit Flaggen füllen</string>
 </resources>

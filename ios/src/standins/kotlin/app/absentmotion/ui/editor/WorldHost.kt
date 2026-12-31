@@ -3,6 +3,7 @@ package app.absentmotion.ui.editor
 import android.content.Desk
 import app.absentmotion.R
 import app.absentmotion.editor.EditorState
+import app.absentmotion.editor.FlagPicture
 import app.absentmotion.editor.WorldLook
 import app.absentmotion.editor.WorldNames
 import app.absentmotion.editor.addWorld
@@ -15,24 +16,32 @@ import app.absentmotion.editor.yearName as writtenYear
 import app.absentmotion.i18n.AppText
 import app.absentmotion.ios.IosAppState
 import app.absentmotion.ios.fromSwift
+import app.absentmotion.library.AppSettings
+import app.absentmotion.library.ProjectStore
 import app.absentmotion.model.Scene
 import app.absentmotion.model.WorldAtlas
 import app.absentmotion.model.WorldCountry
 import app.absentmotion.model.WorldFrame
 import app.absentmotion.model.WorldProjection
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
-class WorldWish(val projection: Int, val look: Int, val picked: List<WorldCountry>, val left: Double, val top: Double, val part: Double, val morph: Boolean = false) {
+class WorldWish(val projection: Int, val look: Int, val picked: List<WorldCountry>, val left: Double, val top: Double, val part: Double, val morph: Boolean = false, val flags: List<String> = emptyList()) {
     fun frame(width: Int, height: Int) = WorldFrame(WorldProjection.entries[projection], width, height, left, top, part)
 
-    internal fun into(scene: Scene, atlas: WorldAtlas, at: Int, seconds: Int, names: WorldNames): Pair<Scene, Long>? {
+    internal fun into(scene: Scene, atlas: WorldAtlas, at: Int, seconds: Int, names: WorldNames, pictures: Map<WorldCountry, FlagPicture>): Pair<Scene, Long>? {
         val frame = frame(scene.width, scene.height)
         val colours = WorldLook.entries[look]
-        return if (morph && picked.size > 1) scene.withWorldMorph(atlas, frame, colours, picked, at, seconds, names)
-            else scene.withWorld(atlas, frame, colours, picked, at, seconds, names)
+        return if (morph && picked.size > 1) scene.withWorldMorph(atlas, frame, colours, picked, at, seconds, names, pictures)
+            else scene.withWorld(atlas, frame, colours, picked, at, seconds, names, pictures)
     }
 }
+
+private suspend fun WorldWish.pictures(settings: AppSettings, store: ProjectStore, project: String): Map<WorldCountry, FlagPicture> =
+    picked.zip(flags).filter { it.second.isNotEmpty() }.associate { (country, key) ->
+        country to (FlagHost.picture(settings, store, project, key) ?: error("flag $key"))
+    }
 
 object WorldHost {
     private val language get() = android.content.res.Configuration().locales[0].language
@@ -70,10 +79,18 @@ object WorldHost {
     suspend fun create(app: IosAppState, atlas: WorldAtlas, wish: WorldWish, width: Int, height: Int): String? = fromSwift {
         val fps = app.settings.newProject.fps
         val names = worldNames(language)
-        val scene = withContext(Dispatchers.Default) {
-            wish.into(Scene.create(names.world, width, height, fps, WorldLook.entries[wish.look].ocean), atlas, 0, app.settings.defaultLayerDuration, names)?.first
-        } ?: return@fromSwift null
-        withContext(Dispatchers.IO) { app.store.create(scene) }
+        val empty = Scene.create(names.world, width, height, fps, WorldLook.entries[wish.look].ocean)
+        val id = withContext(Dispatchers.IO) { app.store.create(empty) }
+        var made = false
+        try {
+            val pictures = wish.pictures(app.settings, app.store, id)
+            val scene = withContext(Dispatchers.Default) { wish.into(empty, atlas, 0, app.settings.defaultLayerDuration, names, pictures)?.first }
+            if (scene != null) withContext(Dispatchers.IO) { app.store.save(id, scene) }
+            made = scene != null
+        } finally {
+            if (!made) withContext(NonCancellable + Dispatchers.IO) { app.store.delete(id, null, keep = false) }
+        }
+        id.takeIf { made }
     }
 
     @Throws(Exception::class)
@@ -87,7 +104,8 @@ object WorldHost {
         val at = state.landingFrame()
         val names = worldNames(language)
         val seconds = state.settings.defaultLayerDuration
-        val made = withContext(Dispatchers.Default) { wish.into(before, atlas, at, seconds, names) }
+        val pictures = wish.pictures(state.settings, state.store, state.projectId)
+        val made = withContext(Dispatchers.Default) { wish.into(before, atlas, at, seconds, names, pictures) }
         made != null && state.addWorld(made, before, at)
     }
 }
