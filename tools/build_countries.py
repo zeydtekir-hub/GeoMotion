@@ -11,12 +11,41 @@ KEEP = 0.0015
 SOLID = 63
 TINY = 0.004
 TONGUES = ("de", "en", "tr", "ar")
+JOINED = {"Baikonur": "KZ"}
 CALLED = {
-    "CZ": {"de": "Tschechien", "en": "Czechia"},
+    "BN": {"de": "Brunei", "en": "Brunei"},
+    "CD": {"de": "Demokratische Republik Kongo"},
+    "CI": {"en": "Côte d'Ivoire"},
+    "CN": {"en": "China"},
     "CY": {"tr": "Kıbrıs"},
-    "TW": {"en": "Taiwan"},
+    "CZ": {"de": "Tschechien", "en": "Czechia"},
+    "FK": {"en": "Falkland Islands"},
+    "FM": {"en": "Micronesia"},
+    "GM": {"en": "Gambia"},
+    "HK": {"tr": "Hong Kong"},
+    "IR": {"en": "Iran"},
+    "LA": {"en": "Laos"},
+    "MD": {"de": "Moldau", "en": "Moldova"},
+    "MK": {"en": "North Macedonia"},
+    "MM": {"tr": "Myanmar", "ar": "ميانمار"},
+    "MO": {"tr": "Makao"},
     "PS": {"de": "Palästina", "en": "Palestine", "tr": "Filistin"},
+    "RU": {"de": "Russland", "en": "Russia"},
+    "SY": {"de": "Syrien", "en": "Syria"},
+    "SZ": {"tr": "Esvatini", "ar": "إسواتيني"},
+    "TL": {"tr": "Doğu Timor"},
+    "TW": {"en": "Taiwan"},
+    "TZ": {"de": "Tansania", "en": "Tanzania"},
+    "UM": {"de": "Kleinere Amerikanische Überseeinseln"},
+    "US": {"de": "USA"},
+    "VA": {"en": "Vatican City"},
+    "VG": {"en": "British Virgin Islands"},
+    "VI": {"en": "U.S. Virgin Islands"},
     "N. Cyprus": {"de": "Nordzypern", "en": "Northern Cyprus", "tr": "Kuzey Kıbrıs", "ar": "شمال قبرص"},
+    "Cyprus U.N. Buffer Zone": {"de": "UN-Pufferzone Zypern", "tr": "Kıbrıs BM Ara Bölgesi"},
+    "Siachen Glacier": {"de": "Siachen-Gletscher", "tr": "Siachen Buzulu"},
+    "Spratly Is.": {"de": "Spratly-Inseln", "en": "Spratly Islands", "tr": "Spratly Adaları"},
+    "Coral Sea Is.": {"de": "Korallenmeerinseln", "en": "Coral Sea Islands"},
     "Somaliland": {"ar": "أرض الصومال"},
 }
 
@@ -174,8 +203,10 @@ def main(atlas, codes):
     found = {}
     for shape in topology["objects"]["countries"]["geometries"]:
         name, number = shape["properties"]["name"], shape.get("id")
-        code = iso.get(number) or ("XK" if name == "Kosovo" else "")
+        code = iso.get(number) or JOINED.get(name) or ("XK" if name == "Kosovo" else "")
         entry = found.setdefault(code or name, {"code": code, "long": long.get(number, "XKX" if code == "XK" else ""), "name": name, "rings": []})
+        if name not in JOINED:
+            entry.update(name=entry["name"] if entry["rings"] else name, long=long.get(number, entry["long"]))
         before = len(entry["rings"])
         for polygon in [shape["arcs"]] if shape["type"] == "Polygon" else shape["arcs"]:
             for indexes in polygon:

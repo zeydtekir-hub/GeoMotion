@@ -85,6 +85,7 @@ class WorldFrame(val projection: WorldProjection, val width: Int, val height: In
 
     fun x(lon: Double, lat: Double) = (centreX + projection.x(lon, lat) * scale).toFloat()
     fun y(lat: Double) = (centreY - (projection.y(lat) - middle) * scale).toFloat()
+    fun far(x: Float, y: Float) = x < -width * 0.05f || x > width * 1.05f || y < -height * 0.05f || y > height * 1.05f
     fun level(pixels: Double) = floor(4 * log2(pixels / (scale * PI / 180) / FINEST)).toInt().coerceIn(0, 62)
 
     private companion object { const val MARGIN = 0.97 }
@@ -106,8 +107,11 @@ class WorldAtlas(val countries: List<WorldCountry>) {
             if (ring.marks[i] < level) continue
             val lon = ring.points[2 * i] / UNIT
             val lat = ring.points[2 * i + 1] / UNIT
-            out[used++] = frame.x(lon, lat)
-            out[used++] = frame.y(lat)
+            val x = frame.x(lon, lat)
+            val y = frame.y(lat)
+            if (ring.marks[i] < level + FAR && frame.far(x, y)) continue
+            out[used++] = x
+            out[used++] = y
         }
         return if (used >= 6) out.copyOf(used) else null
     }
@@ -124,11 +128,12 @@ class WorldAtlas(val countries: List<WorldCountry>) {
     private fun FloatArray.span() = box().let { maxOf(it[2] - it[0], it[3] - it[1]) }
 
     private fun FloatArray.reaches(frame: WorldFrame) = box().let {
-        it[2] >= -frame.width / 2f && it[0] <= frame.width * 1.5f && it[3] >= -frame.height / 2f && it[1] <= frame.height * 1.5f
+        it[2] >= -frame.width / 4f && it[0] <= frame.width * 1.25f && it[3] >= -frame.height / 4f && it[1] <= frame.height * 1.25f
     }
 
     companion object {
         private const val SMALLEST = 1.5f
+        private const val FAR = 16
 
         fun read(names: String, shapes: ByteArray): WorldAtlas {
             var at = 0

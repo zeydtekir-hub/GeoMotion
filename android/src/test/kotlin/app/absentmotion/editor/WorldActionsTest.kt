@@ -75,8 +75,17 @@ class WorldActionsTest {
         assertTrue(turkey.contours!!.isNotEmpty())
         val size = world.node.child("path")!!["d"]!!.length
         println("world path $size characters, ${world.contours!!.sumOf { it.knots.size }} points")
-        assertTrue("$size", size < 700_000)
+        assertTrue("$size", size < 300_000)
         assertEquals(scene.layers.map { it.node }, Scene.parse(scene.toXml()).layers.map { it.node })
+    }
+
+    @Test fun everyPartOfTheWorldStaysLight() {
+        fun points(frame: WorldFrame) = atlas.countries.sumOf { c -> atlas.outline(c, frame, 1.0).sumOf { it.size / 2 } }
+        val counts = listOf(1.0, 0.5, 0.3, 0.1, 0.05).associateWith { part ->
+            points(WorldFrame(WorldProjection.Robinson, 2560, 1440, (0.55 - part / 2).coerceIn(0.0, 1 - part), (0.25 - part / 2).coerceIn(0.0, 1 - part), part))
+        }
+        println("points per part $counts")
+        assertTrue("$counts", counts.values.all { it < 30_000 })
     }
 
     @Test fun mercatorLeavesAntarcticaOut() {

@@ -354,6 +354,10 @@ internal class Tile(val tool: Tool, val enabled: Boolean = true, val active: Boo
 
 internal class TileActs(val properties: () -> Unit, val cameraMoves: () -> Unit, val captions: () -> Unit, val reverse: () -> Unit, val screenshot: () -> Unit)
 
+private const val LARGEST_POINT_PATH = 100_000
+
+private val app.absentmotion.model.Layer?.pathTooLargeForPoints: Boolean get() = (this?.node?.child("path")?.get("d")?.length ?: 0) > LARGEST_POINT_PATH
+
 internal fun toolRows(state: EditorState, still: app.absentmotion.model.Layer?, acts: TileActs): List<List<Tile>> {
     val kind = still?.kind
     val drawn = still?.let { it.shape.isEmpty() && !it.isShapeTemplate } == true
@@ -393,6 +397,7 @@ internal fun toolRows(state: EditorState, still: app.absentmotion.model.Layer?, 
                     else if (still.isEditableGroup == true) Tile(EditGroup) { state.selectedId?.let(state::enterGroup) }
                     else if (still.link != null) Tile(ElementPropsButton) { acts.properties() } else null
                 kind == "drawing" -> Tile(EditDrawing) { state.editDrawing() }
+                drawn && still.pathTooLargeForPoints -> null
                 drawn -> Tile(EditPoints) { state.requestPoints(enter = true) }
                 else -> Tile(EditShape) { state.panel = EditorPanel.EditShape }
             }

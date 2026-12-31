@@ -22,8 +22,8 @@ enum class WorldLook(val ocean: Int, val land: Int, val border: Int, val picked:
 
 class WorldNames(val ocean: String, val world: String, val country: (WorldCountry) -> String)
 
-private const val WORLD_DETAIL = 0.5
-private const val COUNTRY_DETAIL = 0.15
+private const val WORLD_DETAIL = 1.0
+private const val COUNTRY_DETAIL = 0.3
 
 private fun StringBuilder.number(value: Float) {
     val tenths = (value * 10).roundToInt()
