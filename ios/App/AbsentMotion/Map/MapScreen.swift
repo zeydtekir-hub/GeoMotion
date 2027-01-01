@@ -42,6 +42,11 @@ struct MapScreen: View {
     @State private var progress: Double?
     @State private var work: Task<Void, Never>?
     @State private var notice: Int32?
+    @State private var atlas: WorldAtlas?
+    @State private var lands: [WorldCountry] = []
+    @State private var ownFlags: [WorldKey: String] = [:]
+    @State private var choosing = false
+    @State private var flagFor: WorldCountry?
 
     var body: some View {
         ZStack {
@@ -54,6 +59,13 @@ struct MapScreen: View {
             }
         }
         .modifier(SwipeBack(back: back))
+        .layer(choosing) { MapLandsSheet(atlas: atlas, chosen: lands, flag: flag, toggle: toggle) { choosing = false } }
+        .layer(flagFor) { country in
+            FlagSheet(title: WorldHost.shared.name(country: country), chosen: flag(country), close: { flagFor = nil }, pick: { ownFlags[country.key] = $0; flagFor = nil }) {
+                DialogPill(tr(R.flag_none), primary: false, editor: true) { ownFlags[country.key] = ""; flagFor = nil }.frame(maxWidth: .infinity)
+            }
+        }
+        .task { if atlas == nil { atlas = try? await WorldHost.shared.atlas(year: 0) } }
         .onDisappear { work?.cancel() }
     }
 
@@ -78,7 +90,7 @@ struct MapScreen: View {
                 .accessibilityAddTraits(stage.whole ? .isSelected : []) }
             }
             ZStack(alignment: .top) {
-                MapCanvas(stage: stage, service: service, map: style) { fault in Task { @MainActor in notice = fault.text } }
+                MapCanvas(stage: stage, service: service, map: style, lands: lands) { fault in Task { @MainActor in notice = fault.text } }
                     .overlay(alignment: .top) { MapCreditBar() }
                     .aspectRatio(CGFloat(shape.width) / CGFloat(max(shape.height, 1)), contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -86,6 +98,8 @@ struct MapScreen: View {
                     .allowsHitTesting(progress == nil)
                 if !places.isEmpty { results }
             }
+            MapLandsRow(chosen: lands, suggested: suggested, flag: flag, open: { Focus.drop(); choosing = true }, add: toggle, change: { flagFor = $0 }, remove: toggle)
+                .disabled(progress != nil)
             chips(styles, active: { $0.id == style }, name: { tr($0.name) }) { style = $0.id; notice = nil }
             chips(MapWay.allCases, active: { $0 == way }, name: { tr($0.name) }) { chosen in
                 way = chosen
@@ -118,6 +132,26 @@ struct MapScreen: View {
             .frame(height: 34).padding(.horizontal, 4)
         }
         label(tr(source == .counted ? R.map_move_no_music : R.map_move_hint), 12, Am.OnDarkDim).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
+    }
+
+    private var suggested: WorldCountry? {
+        guard let name = picked?.name, let atlas else { return nil }
+        return atlas.countries.first { country in
+            country.named && !lands.contains { $0.key == country.key } && country.ownNames.contains { $0.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }
+        }
+    }
+
+    private func flag(_ country: WorldCountry) -> String? {
+        let key = ownFlags[country.key] ?? FlagHost.shared.key(country: country)
+        return key?.isEmpty == true ? nil : key
+    }
+
+    private func toggle(_ country: WorldCountry) {
+        notice = nil
+        if lands.contains(where: { $0.key == country.key }) { lands.removeAll { $0.key == country.key }; return }
+        lands.append(country)
+        guard !stage.whole, let box = MapHost.shared.bounds(countries: lands)?.map(\.doubleValue) else { return }
+        stage.show(MapPlace(id: "lands", name: "", west: box[0], south: box[1], east: box[2], north: box[3]))
     }
 
     private var shape: (width: Int, height: Int) {
@@ -205,6 +239,9 @@ struct MapScreen: View {
         }
         let plans = areas.map { MapPlan(area: $0, width: size.width, height: size.height) }
         let title = tr(R.map_title)
+        let wish = atlas.flatMap { atlas in
+            lands.isEmpty ? nil : MapLandWish(atlas: atlas, countries: lands, flags: lands.map { flag($0) ?? "" }, x: areas[0].x, y: areas[0].y, width: areas[0].width, height: areas[0].height)
+        }
         progress = 0
         notice = nil
         work = Task { @MainActor in
@@ -217,7 +254,7 @@ struct MapScreen: View {
                 }
                 let files = try await Task.detached { [pictures] in try MapFiles.write(pictures, credit: MapCredit.picture(width: sceneSize.width, height: sceneSize.height)) }.value
                 if Task.isCancelled { files.remove(); progress = nil; return }
-                MapHost.shared.add(state: state, scope: scope, maps: files.maps.map(\.path), credit: files.credit.path, label: title, bpm: tempo) { added in
+                MapHost.shared.add(state: state, scope: scope, maps: files.maps.map(\.path), credit: files.credit.path, label: title, bpm: tempo, lands: wish) { added in
                     progress = nil
                     if added.boolValue { state.mapOpen = false } else { notice = R.map_err_add }
                 }

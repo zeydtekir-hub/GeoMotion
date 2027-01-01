@@ -3985,4 +3985,7 @@
     <string name="prerender_whole">Ganzes Projekt</string>
     <string name="prerender_repeat">Bereich wiederholen</string>
     <string name="prerender_length">Länge: %1$s</string>
+    <string name="map_lands_add">Land mit Flagge</string>
+    <string name="map_lands_title">Länder auf der Karte</string>
+    <string name="map_lands_hint">Tippe die Länder an, die du willst. Jedes liegt genau an seiner Stelle, ist mit der Flagge gefüllt und bewegt sich mit der Karte.</string>
 </resources>

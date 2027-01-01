@@ -87,8 +87,10 @@ private fun Scene.shapeBox(shape: Layer, timeMs: Int): FlagBox? {
 private fun Scene.focus(chosen: Layer?, timeMs: Int): FlagBox {
     fun box(layer: Layer?) = layer?.let { shapeBox(it, timeMs) }?.takeIf { max(it.halfWidth / width, it.halfHeight / height) < 0.45f }
     val shown = layers.filter { it.activeAtMs(timeMs) }
-    return box(chosen?.takeIf { it.isSolid() }) ?: box(shown.lastOrNull { it.flaggedLayer != null }?.flaggedLayer?.let(::layer)) ?: box(shown.lastOrNull { it.isLand() }) ?: FlagBox(width / 2f, height / 2f, 0f, 0f)
+    return box(chosen?.takeIf { it.isSolid() }) ?: box(shown.lastOrNull { it.flaggedLayer != null }?.flaggedLayer?.let(::layer)) ?: box(shown.lastOrNull { it.isLand() }) ?: middle()
 }
+
+private fun Scene.middle() = FlagBox(width / 2f, height / 2f, 0f, 0f)
 
 private fun Layer.moves(chosen: Layer?): Boolean = when (kind) {
     "camera" -> element(PropRef.Location)?.isKeyframed == true && (node[MapTilt.MARK] == null || chosen?.isSolid() != true)
@@ -136,7 +138,7 @@ private fun Scene.tilted(effects: TiltEffects, timing: MapTiming, end: Int, labe
     return layer.copy(node = block.copy(children = block.children + flip))
 }
 
-internal fun Scene.with3dMap(chosenId: Long?, timing: MapTiming, effects: TiltEffects, names: TiltNames): Pair<Scene, Long>? {
+internal fun Scene.with3dMap(chosenId: Long?, timing: MapTiming, effects: TiltEffects, names: TiltNames, centred: Boolean = false): Pair<Scene, Long>? {
     val now = frameStart(timing.start)
     val chosen = chosenId?.let(::layer)?.let { it.flaggedLayer?.let(::layer) ?: it }
     val clean = layers.filter { it.node[MapTilt.MARK] == "tilt" && it.activeAtMs(now) }.fold(this) { scene, old -> scene.remove(old.id) }
@@ -147,7 +149,7 @@ internal fun Scene.with3dMap(chosenId: Long?, timing: MapTiming, effects: TiltEf
     val time = clean.holding(timing, end) ?: return null
     var next = clean
     if (rig?.moves(chosen) != true) {
-        val camera = clean.flight(rig ?: clean.newCamera(names.camera, now, end), time, clean.focus(chosen, now))
+        val camera = clean.flight(rig ?: clean.newCamera(names.camera, now, end), time, if (centred) clean.middle() else clean.focus(chosen, now))
         val marked = camera.copy(node = camera.node.with(MapTilt.MARK, "camera"))
         next = if (rig == null) clean.add(marked) else clean.update(rig.id) { marked }
     }
@@ -159,7 +161,7 @@ internal fun Scene.with3dMap(chosenId: Long?, timing: MapTiming, effects: TiltEf
 
 class TiltPictures(val maps: List<MediaDeclaration>, val credit: MediaDeclaration)
 
-internal fun Scene.withFlyingMap(pictures: TiltPictures, timing: MapTiming, effects: TiltEffects, names: TiltNames, label: String, detail: String, seconds: Int): Pair<Scene, Long>? {
+internal fun Scene.withFlyingMap(pictures: TiltPictures, timing: MapTiming, effects: TiltEffects, names: TiltNames, label: String, detail: String, seconds: Int, lands: MapLands? = null): Pair<Scene, Long>? {
     val start = timing.start
     val end = max(endTimeFor(start, seconds * 1000), frameEnd(timing.beats.last() - 1))
     fun placed(layer: Layer) = layer.copy(node = layer.node.with("startTime", "${frameStart(start)}").with("endTime", "$end"))
@@ -176,6 +178,7 @@ internal fun Scene.withFlyingMap(pictures: TiltPictures, timing: MapTiming, effe
         next = next.add(layer, listOf(picture))
         back = back ?: layer.id
     }
+    next = next.withLands(lands, back ?: return null, MapTilt.REACHES.first() / MapTilt.start)
     next = next.add(placed(imageLayer(pictures.credit, start, 1)?.withLabel(names.credit) ?: return null), listOf(pictures.credit))
-    return next.with3dMap(back, timing, effects, names)
+    return next.with3dMap(back, timing, effects, names, centred = true)
 }

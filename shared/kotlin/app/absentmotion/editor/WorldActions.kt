@@ -25,11 +25,12 @@ class WorldNames(val ocean: String, val world: String, val country: (WorldCountr
 private const val WORLD_DETAIL = 1.0
 internal const val COUNTRY_DETAIL = 0.3
 
-private fun StringBuilder.number(value: Float) {
-    val tenths = (value * 10).roundToInt()
-    if (tenths < 0) append('-')
-    append(abs(tenths) / 10)
-    if (tenths % 10 != 0) append('.').append(abs(tenths) % 10)
+private fun StringBuilder.number(value: Float, digits: Int) {
+    val unit = if (digits == 1) 10 else 100
+    val parts = (value * unit).roundToInt()
+    if (parts < 0) append('-')
+    append(abs(parts) / unit)
+    if (parts % unit != 0) append('.').append("${abs(parts) % unit}".padStart(digits, '0').trimEnd('0'))
 }
 
 internal class Outline(val rings: List<FloatArray>) {
@@ -40,38 +41,45 @@ internal class Outline(val rings: List<FloatArray>) {
 
     fun centred() = rings.map { ring -> FloatArray(ring.size) { ring[it] - if (it % 2 == 0) x else y } }
 
-    fun svg() = buildString {
+    fun svg(digits: Int = 1) = buildString {
         for (ring in rings) {
             for (i in ring.indices step 2) {
                 append(if (i == 0) 'M' else 'L')
-                number(ring[i] - x)
+                number(ring[i] - x, digits)
                 append(',')
-                number(ring[i + 1] - y)
+                number(ring[i + 1] - y, digits)
             }
             append('Z')
         }
     }
 }
 
+internal fun place(x: Float, y: Float) = XmlNode("transform", children = listOf(XmlNode("location", mapOf("value" to formatFloats(floatArrayOf(x, y, 0f))))))
+
+internal fun fill(colour: Int) = XmlNode("fillColor", mapOf("value" to formatColor(colour)))
+
+internal fun landNodes(outline: Outline, x: Float, y: Float, colour: Int, border: Int, line: Float, overlapping: Boolean = false, fine: Boolean = false) = listOf(
+    place(x, y),
+    fill(colour),
+    XmlNode("path", linkedMapOf("d" to outline.svg(if (fine) 2 else 1), "fillRule" to if (overlapping) "nonzero" else "evenodd")),
+    XmlNode("path-stroke", linkedMapOf("cap" to "round", "join" to "round"), listOf(XmlNode("color", mapOf("value" to formatColor(border))), XmlNode("size", mapOf("value" to formatFloats(floatArrayOf(line)))))),
+)
+
 internal fun Scene.withWorld(atlas: WorldAtlas, frame: WorldFrame, look: WorldLook, picked: List<WorldCountry>, at: Int, seconds: Int, names: WorldNames, flags: Map<WorldCountry, FlagPicture> = emptyMap()): Pair<Scene, Long>? {
     val world = Outline(atlas.countries.flatMap { atlas.outline(it, frame, WORLD_DETAIL) }.ifEmpty { return null })
     val line = maxOf(minOf(frame.width, frame.height) / 1440f * 1.6f, 0.5f)
-    fun shape(scene: Scene, label: String, x: Float, y: Float, colour: Int, attrs: Map<String, String>, children: List<XmlNode>) = Layer(XmlNode(
+    fun shape(scene: Scene, label: String, attrs: Map<String, String>, children: List<XmlNode>) = Layer(XmlNode(
         "shape",
         linkedMapOf("id" to "${scene.freeLayerId()}", "label" to label, "startTime" to "${frameStart(at)}", "endTime" to "${endTimeFor(at, seconds * 1000)}", "fillType" to "color") + attrs,
-        listOf(XmlNode("transform", children = listOf(XmlNode("location", mapOf("value" to formatFloats(floatArrayOf(x, y, 0f)))))), XmlNode("fillColor", mapOf("value" to formatColor(colour)))) + children,
+        children,
     ))
-    fun land(outline: Outline, stroke: Int, width: Float, overlapping: Boolean = false) = listOf(
-        XmlNode("path", linkedMapOf("d" to outline.svg(), "fillRule" to if (overlapping) "nonzero" else "evenodd")),
-        XmlNode("path-stroke", linkedMapOf("cap" to "round", "join" to "round"), listOf(XmlNode("color", mapOf("value" to formatColor(stroke))), XmlNode("size", mapOf("value" to formatFloats(floatArrayOf(width)))))),
-    )
-    val ocean = shape(this, names.ocean, width / 2f, height / 2f, look.ocean, mapOf("s" to ".rect"), emptyList()).withProp("size", "vec2", width / 2f, height / 2f)
+    val ocean = shape(this, names.ocean, mapOf("s" to ".rect"), listOf(place(width / 2f, height / 2f), fill(look.ocean))).withProp("size", "vec2", width / 2f, height / 2f)
     var next = add(ocean)
-    val base = shape(next, names.world, world.x, world.y, look.land, emptyMap(), land(world, look.border, line, atlas.overlapping))
+    val base = shape(next, names.world, emptyMap(), landNodes(world, world.x, world.y, look.land, look.border, line, atlas.overlapping))
     next = next.add(base)
     for (country in picked) {
         val outline = Outline(atlas.outline(country, frame, COUNTRY_DETAIL).ifEmpty { null } ?: continue)
-        val land = shape(next, names.country(country), outline.x - world.x, outline.y - world.y, look.picked, mapOf("parent" to "${base.id}"), land(outline, look.border, line))
+        val land = shape(next, names.country(country), mapOf("parent" to "${base.id}"), landNodes(outline, outline.x - world.x, outline.y - world.y, look.picked, look.border, line))
         next = next.add(land)
         val flag = flags[country] ?: continue
         next = next.withFlag(land.id, flag, flagBox(outline.centred()) ?: continue)

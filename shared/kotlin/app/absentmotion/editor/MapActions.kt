@@ -11,21 +11,21 @@ import app.absentmotion.platform.Context
 import kotlinx.coroutines.CancellationException
 import kotlin.math.roundToInt
 
-internal fun Scene.withMap(map: MediaDeclaration, credit: MediaDeclaration, frame: Int, seconds: Int, label: String, creditLabel: String): Pair<Scene, Long>? {
+internal fun Scene.withMap(map: MediaDeclaration, credit: MediaDeclaration, frame: Int, seconds: Int, label: String, creditLabel: String, lands: MapLands? = null): Pair<Scene, Long>? {
     val picture = imageLayer(map, frame, seconds)?.withLabel(label) ?: return null
     val notice = imageLayer(credit, frame, seconds)?.withLabel(creditLabel) ?: return null
-    return add(picture, listOf(map)).add(notice, listOf(credit)) to picture.id
+    return add(picture, listOf(map)).withLands(lands, picture.id, 1f).add(notice, listOf(credit)) to picture.id
 }
 
-fun EditorState.addMap(map: MediaDeclaration, credit: MediaDeclaration, label: String): Boolean {
+fun EditorState.addMap(map: MediaDeclaration, credit: MediaDeclaration, label: String, lands: MapLands? = null): Boolean {
     val at = landingFrame()
-    return show(scene.withMap(map, credit, at, settings.defaultLayerDuration, label, AppText.get(R.string.map_credit_layer)), at)
+    return show(scene.withMap(map, credit, at, settings.defaultLayerDuration, label, AppText.get(R.string.map_credit_layer), lands), at)
 }
 
-suspend fun EditorState.addMovingMap(context: Context, pictures: MapPictures, label: String, bpm: Int): Boolean {
+suspend fun EditorState.addMovingMap(context: Context, pictures: MapPictures, label: String, bpm: Int, lands: MapLands? = null): Boolean {
     val timing = mapTiming(context, landingFrame(), bpm)
     val names = MapNames(label, AppText.get(R.string.map_detail_layer), AppText.get(R.string.map_credit_layer), AppText.get(R.string.map_move_layer))
-    return show(scene.withMovingMap(pictures, timing, names), timing.start)
+    return show(scene.withMovingMap(pictures, timing, names, lands), timing.start)
 }
 
 private suspend fun EditorState.mapTiming(context: Context, at: Int, bpm: Int): MapTiming =
@@ -38,9 +38,9 @@ private fun EditorState.tiltEffects(): TiltEffects? {
 
 private fun tiltNames() = TiltNames(AppText.get(R.string.model_layer_camera), AppText.get(R.string.map_3d), AppText.get(R.string.map_credit_layer))
 
-suspend fun EditorState.addFlyingMap(context: Context, maps: List<MediaDeclaration>, credit: MediaDeclaration, label: String, bpm: Int): Boolean {
+suspend fun EditorState.addFlyingMap(context: Context, maps: List<MediaDeclaration>, credit: MediaDeclaration, label: String, bpm: Int, lands: MapLands? = null): Boolean {
     val timing = mapTiming(context, landingFrame(), bpm)
-    val made = scene.withFlyingMap(TiltPictures(maps, credit), timing, tiltEffects() ?: return false, tiltNames(), label, AppText.get(R.string.map_detail_layer), settings.defaultLayerDuration)
+    val made = scene.withFlyingMap(TiltPictures(maps, credit), timing, tiltEffects() ?: return false, tiltNames(), label, AppText.get(R.string.map_detail_layer), settings.defaultLayerDuration, lands)
     return show(made, timing.start)
 }
 

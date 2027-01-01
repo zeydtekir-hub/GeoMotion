@@ -16,7 +16,15 @@ import app.absentmotion.R
 import app.absentmotion.editor.EditorState
 import app.absentmotion.editor.MapPictures
 import app.absentmotion.editor.MapTempo
+import app.absentmotion.editor.FlagPicture
+import app.absentmotion.editor.MapLand
+import app.absentmotion.editor.MapLands
 import app.absentmotion.editor.addFlyingMap
+import app.absentmotion.editor.label
+import app.absentmotion.editor.landBounds
+import app.absentmotion.editor.landRings
+import app.absentmotion.model.WorldAtlas
+import app.absentmotion.model.WorldCountry
 import app.absentmotion.editor.addMap
 import app.absentmotion.editor.addMovingMap
 import app.absentmotion.editor.keepCopy
@@ -37,6 +45,7 @@ import app.absentmotion.audio.shelves
 import app.absentmotion.audio.sortedSounds
 import app.absentmotion.ui.theme.Am
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -127,10 +136,31 @@ object EditorCameraHost {
     }
 }
 
+class MapLandWish(val atlas: WorldAtlas, val countries: List<WorldCountry>, val flags: List<String>, val x: Double, val y: Double, val width: Double, val height: Double) {
+    internal suspend fun made(state: EditorState): MapLands? {
+        val language = android.content.res.Configuration().locales[0].language
+        val chosen = countries.zip(flags).map { (country, key) ->
+            MapLand(country, if (key.isEmpty()) null else flag(state, key) ?: return null)
+        }
+        return MapLands(atlas, chosen, x, y, width, height) { it.label(language) }
+    }
+
+    private suspend fun flag(state: EditorState, key: String): FlagPicture? = try {
+        FlagHost.picture(state.settings, state.store, state.projectId, key)
+    } catch (e: Exception) {
+        if (e is CancellationException) throw e
+        null
+    }
+}
+
 object MapHost {
     fun tempo(state: EditorState): MapTempo = state.mapTempo
 
-    fun add(state: EditorState, scope: CoroutineScope, maps: List<String>, credit: String, label: String, bpm: Int, done: (Boolean) -> Unit) {
+    fun outline(country: WorldCountry): List<FloatArray> = landRings(country)
+
+    fun bounds(countries: List<WorldCountry>): List<Double>? = landBounds(countries)
+
+    fun add(state: EditorState, scope: CoroutineScope, maps: List<String>, credit: String, label: String, bpm: Int, lands: MapLandWish?, done: (Boolean) -> Unit) {
         val context = Desk.context
         val files = maps + credit
         scope.launch {
@@ -138,10 +168,11 @@ object MapHost {
             try {
                 val made = files.mapNotNull { path -> mediaDeclaration(context, Uri.fromFile(File(path)))?.let { state.keepCopy(context, it, always = true) } }
                 if (made.size == files.size && made.all { state.store.inMediaFolder(it.uri) }) {
+                    val shown = lands?.let { it.made(state) ?: return@launch }
                     added = when (made.size) {
-                        2 -> state.addMap(made[0], made[1], label)
-                        3 -> state.addMovingMap(context, MapPictures(made[0], made[1], made[2]), label, bpm)
-                        else -> state.addFlyingMap(context, made.dropLast(1), made.last(), label, bpm)
+                        2 -> state.addMap(made[0], made[1], label, shown)
+                        3 -> state.addMovingMap(context, MapPictures(made[0], made[1], made[2]), label, bpm, shown)
+                        else -> state.addFlyingMap(context, made.dropLast(1), made.last(), label, bpm, shown)
                     }
                 }
             } finally {

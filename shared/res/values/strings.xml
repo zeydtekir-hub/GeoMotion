@@ -4021,4 +4021,7 @@
     <string name="prerender_whole">Whole Project</string>
     <string name="prerender_repeat">Repeat this area</string>
     <string name="prerender_length">%1$s long</string>
+    <string name="map_lands_add">Country with flag</string>
+    <string name="map_lands_title">Countries on the Map</string>
+    <string name="map_lands_hint">Tap the countries you want. Each one sits exactly in its place, filled with its flag, and moves with the map.</string>
 </resources>

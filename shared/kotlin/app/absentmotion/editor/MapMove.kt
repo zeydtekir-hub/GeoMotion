@@ -116,7 +116,7 @@ private fun swell(start: Float, calm: Float, rising: Float, end: Float, first: F
     Keyframe(end, number(last), "cubicBezier 0.6 0.0 0.85 0.4"),
 )
 
-internal fun Scene.withMovingMap(pictures: MapPictures, timing: MapTiming, names: MapNames): Pair<Scene, Long>? {
+internal fun Scene.withMovingMap(pictures: MapPictures, timing: MapTiming, names: MapNames, lands: MapLands? = null): Pair<Scene, Long>? {
     val start = timing.start
     val beats = timing.beats
     val last = beats.last()
@@ -171,5 +171,5 @@ internal fun Scene.withMovingMap(pictures: MapPictures, timing: MapTiming, names
     val near = (map(pictures.near, names.detail, MapMove.near(width, height)) ?: return null)
         .withElement(PropRef.Opacity, XmlNode("opacity").withKeyframes(listOf(Keyframe(0f, "1"), Keyframe(at(beats[0]), "1"), Keyframe(at(beats[1] - 1), "0"))))
     val credit = placed(imageLayer(pictures.credit, start, 1)?.withLabel(names.credit) ?: return null)
-    return add(camera).add(wide, listOf(pictures.wide)).add(near, listOf(pictures.near)).add(credit, listOf(pictures.credit)) to id
+    return add(camera).add(wide, listOf(pictures.wide)).add(near, listOf(pictures.near)).withLands(lands, wide.id, MapMove.wide(width, height)).add(credit, listOf(pictures.credit)) to id
 }

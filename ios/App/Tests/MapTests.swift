@@ -1,6 +1,8 @@
 @testable import AbsentMotion
 import AmApp
 import UIKit
+import MapKit
+import SwiftUI
 import XCTest
 
 final class MapTests: XCTestCase {
@@ -149,7 +151,7 @@ final class MapTests: XCTestCase {
         let pictures = try MapScreen.stages(of: area, sceneWidth: 1080, sceneHeight: 1440).map { try ground($0, size) }
         let files = try MapFiles.write(pictures, credit: MapCredit.picture(width: 1080, height: 1440))
         let added = await withCheckedContinuation { done in
-            MapHost.shared.add(state: editor, scope: host.scope, maps: files.maps.map(\.path), credit: files.credit.path, label: "Map", bpm: 87) { done.resume(returning: $0.boolValue) }
+            MapHost.shared.add(state: editor, scope: host.scope, maps: files.maps.map(\.path), credit: files.credit.path, label: "Map", bpm: 87, lands: nil) { done.resume(returning: $0.boolValue) }
         }
         XCTAssertTrue(added)
         XCTAssertEqual(editor.scene.layers.count, 4)
@@ -160,5 +162,70 @@ final class MapTests: XCTestCase {
         }
         try await app.close()
         app.store.delete(id: id, aiDir: nil, keep: false)
+    }
+
+    @MainActor
+    func testThe3dMapCarriesCountriesWithTheirFlags() async throws {
+        let app = try XCTUnwrap(IosHost.shared.state)
+        let id = app.store.create(scene: AmApp.Scene.companion.parse(xml: "<scene width=\"1080\" height=\"1440\" fps=\"60\" totalTime=\"5000\"></scene>"))
+        defer { app.store.delete(id: id, aiDir: nil, keep: false) }
+        try await app.open(id: id)
+        let editor = try XCTUnwrap(app.editor), host = EditorHost(state: editor)
+        let atlas = try await WorldHost.shared.atlas(year: 0)
+        let countries = try ["AT", "TR"].map { code in try XCTUnwrap(atlas.countries.first { $0.code == code }) }
+        let flags = try countries.map { try XCTUnwrap(FlagHost.shared.key(country: $0)) }
+        let box = try XCTUnwrap(MapHost.shared.bounds(countries: [countries[0]])).map(\.doubleValue)
+        let corner = MKMapPoint(CLLocationCoordinate2D(latitude: box[3], longitude: box[0])), far = MKMapPoint(CLLocationCoordinate2D(latitude: box[1], longitude: box[2]))
+        let width = (far.x - corner.x) / MKMapSize.world.width, height = width * 1440 / 1080, middle = (corner.y + far.y) / 2 / MKMapSize.world.height
+        let areas = MapScreen.flight(of: MapArea(x: corner.x / MKMapSize.world.width, y: middle - height / 2, width: width, height: height))
+        let size = MapPlan.size(sceneWidth: 1080, sceneHeight: 1440, quality: .zoom)
+        let files = try MapFiles.write(areas.map { try ground($0, size) }, credit: MapCredit.picture(width: 1080, height: 1440))
+        let wish = MapLandWish(atlas: atlas, countries: countries, flags: flags, x: areas[0].x, y: areas[0].y, width: areas[0].width, height: areas[0].height)
+        let added = await withCheckedContinuation { done in
+            MapHost.shared.add(state: editor, scope: host.scope, maps: files.maps.map(\.path), credit: files.credit.path, label: "Map", bpm: 99, lands: wish) { done.resume(returning: $0.boolValue) }
+        }
+        XCTAssertTrue(added)
+        let map = try XCTUnwrap(editor.scene.layers.first { $0.label == "Map" }), lands = editor.scene.layers.filter { $0.node.get(attr: "parent") == "\(map.id)" }
+        XCTAssertEqual(lands.count, 2)
+        for land in lands { XCTAssertEqual(editor.scene.layers.filter { $0.node.get(attr: "parent") == "\(land.id)" && $0.node.get(attr: "flag") == "true" }.count, 1) }
+        for frame in [0, 74, 144] {
+            editor.frame = Int32(frame)
+            try await photograph(world: "lands-\(frame)")
+        }
+        editor.undo()
+        XCTAssertTrue(editor.scene.layers.isEmpty)
+        try await app.close()
+    }
+
+    @MainActor
+    func testCountriesAreChosenOnTheMapScreen() async throws {
+        let atlas = try await WorldHost.shared.atlas(year: 0)
+        let countries = try ["AT", "TR"].map { code in try XCTUnwrap(atlas.countries.first { $0.code == code }) }
+        let overlays = countries.map(MapLandOverlay.init)
+        XCTAssertTrue(overlays.allSatisfy { !$0.polygons.isEmpty })
+        XCTAssertTrue(overlays[0].boundingMapRect.contains(MKMapPoint(CLLocationCoordinate2D(latitude: 47.5, longitude: 14))))
+        let app = try XCTUnwrap(IosHost.shared.state), stored = MapKey.read()
+        let id = app.store.create(scene: AmApp.Scene.companion.parse(xml: "<scene width=\"1080\" height=\"1920\" fps=\"60\" totalTime=\"3000\"></scene>"))
+        defer {
+            app.store.delete(id: id, aiDir: nil, keep: false)
+            if stored == nil { MapKey.remove() }
+        }
+        if stored == nil { _ = MapKey.save("layout-check") }
+        try await app.open(id: id)
+        try XCTUnwrap(app.editor).mapOpen = true
+        try await photograph(world: "lands-screen")
+        let flag: (WorldCountry) -> String? = { FlagHost.shared.key(country: $0) }
+        let page = UIHostingController(rootView: ZStack {
+            Am.TopBar.ignoresSafeArea()
+            MapLandsRow(chosen: countries, suggested: nil, flag: flag, open: {}, add: { _ in }, change: { _ in }, remove: { _ in }).frame(maxHeight: .infinity, alignment: .top)
+            MapLandsSheet(atlas: atlas, chosen: countries, flag: flag, toggle: { _ in }, close: {})
+        })
+        page.modalPresentationStyle = .fullScreen
+        let root = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }.first)
+        root.present(page, animated: false)
+        try await photograph(world: "lands-sheet")
+        page.dismiss(animated: false)
+        try XCTUnwrap(app.editor).mapOpen = false
+        try await app.close()
     }
 }

@@ -65,10 +65,23 @@ final class MapTilesOverlay: MKTileOverlay {
     }
 }
 
+final class MapLandOverlay: MKMultiPolygon {
+    let key: WorldKey
+
+    init(_ country: WorldCountry) {
+        key = country.key
+        super.init(MapHost.shared.outline(country: country).map { ring in
+            let corners = (0..<ring.size / 2).map { CLLocationCoordinate2D(latitude: Double(ring.get(index: $0 * 2 + 1)), longitude: Double(ring.get(index: $0 * 2))) }
+            return MKPolygon(coordinates: corners, count: corners.count)
+        })
+    }
+}
+
 struct MapCanvas: UIViewRepresentable {
     let stage: MapStage
     let service: MapService
     let map: String
+    let lands: [WorldCountry]
     let failed: @Sendable (MapFault) -> Void
 
     func makeCoordinator() -> Painter { Painter(stage: stage) }
@@ -87,10 +100,14 @@ struct MapCanvas: UIViewRepresentable {
     }
 
     func updateUIView(_ view: MKMapView, context: Context) {
-        let shown = view.overlays.first as? MapTilesOverlay
-        if shown?.map == map, shown?.service.key == service.key { return }
-        view.removeOverlays(view.overlays)
-        view.addOverlay(MapTilesOverlay(service: service, map: map, failed: failed), level: .aboveLabels)
+        let tiles = view.overlays.compactMap { $0 as? MapTilesOverlay }
+        if tiles.first?.map != map || tiles.first?.service.key != service.key {
+            view.removeOverlays(tiles)
+            view.insertOverlay(MapTilesOverlay(service: service, map: map, failed: failed), at: 0, level: .aboveLabels)
+        }
+        let drawn = view.overlays.compactMap { $0 as? MapLandOverlay }, wanted = Set(lands.map(\.key))
+        view.removeOverlays(drawn.filter { !wanted.contains($0.key) })
+        for country in lands where !drawn.contains(where: { $0.key == country.key }) { view.addOverlay(MapLandOverlay(country), level: .aboveLabels) }
     }
 
     final class Painter: NSObject, MKMapViewDelegate {
@@ -104,7 +121,14 @@ struct MapCanvas: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MKMapView, rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {
-            (overlay as? MKTileOverlay).map(MKTileOverlayRenderer.init(tileOverlay:)) ?? MKOverlayRenderer(overlay: overlay)
+            if let land = overlay as? MapLandOverlay {
+                let painter = MKMultiPolygonRenderer(multiPolygon: land)
+                painter.fillColor = UIColor(Am.Accent).withAlphaComponent(0.45)
+                painter.strokeColor = .white
+                painter.lineWidth = 1.5
+                return painter
+            }
+            return (overlay as? MKTileOverlay).map(MKTileOverlayRenderer.init(tileOverlay:)) ?? MKOverlayRenderer(overlay: overlay)
         }
     }
 }
