@@ -325,6 +325,7 @@ class EditorState(
 
     var mediaBrowserOpen by mutableStateOf(false)
     var mapOpen by mutableStateOf(false)
+    var preRenderOpen by mutableStateOf(false)
     var worldOpen by mutableStateOf(false)
 
 

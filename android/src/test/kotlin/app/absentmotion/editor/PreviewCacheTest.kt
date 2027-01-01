@@ -37,6 +37,20 @@ class PreviewCacheTest {
         assertEquals(960 to 540, cacheFrameSize(3840, 2160, 0f, 2))
     }
 
+    @Test fun aChosenAreaIsRenderedFromItsStartWhereverThePlayheadIs() {
+        assertEquals(100..199 to 100..199, plannedRange(100..199, 899, 700, 10_000))
+        assertEquals(100..199 to 100..149, plannedRange(100..199, 899, 0, 50))
+        assertEquals(0..899 to 0..899, plannedRange(null, 899, 700, 10_000))
+        assertEquals(700..899 to 700..799, plannedRange(null, 899, 700, 100))
+    }
+
+    @Test fun anAreaStaysInsideTheProject() {
+        assertEquals(0..99, PreviewArea.within(-20, 400, 99))
+        assertEquals(10..11, PreviewArea.within(10, 11, 99))
+        assertNull(PreviewArea.within(10, 10, 99))
+        assertNull(PreviewArea.within(120, 200, 99))
+    }
+
     @Test fun theWholeProjectIsRenderedWhenItFits() {
         assertEquals(0..299, renderRange(299, 120, 300))
         assertEquals(0..299, renderRange(299, 0, 10_000))

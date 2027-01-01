@@ -57,6 +57,7 @@ struct PlayButton: View {
                         PopupItem(tr(name), checked: settings.playbackSpeed == value) { settings.playbackSpeed = value; options = false }
                     }
                     PopupItem(tr(R.desk_loop), checked: settings.loopingPlay) { settings.loopingPlay.toggle(); options = false }
+                    PopupItem(tr(R.prerender_area)) { options = false; state.playing = false; state.preRenderOpen = true }
                 }
             }
     }
@@ -147,7 +148,6 @@ struct PreviewModePanel: View {
 
 private struct PreRenderCell: View {
     let state: EditorState
-    @Environment(\.editorScope) private var scope
 
     var body: some View {
         let status = PreviewCache.shared.preRender(state: state, resources: (ClockKt.live(flow: state.engine.mediaRevision) as? KotlinLong)?.int64Value ?? 0)
@@ -155,9 +155,7 @@ private struct PreRenderCell: View {
         Press(tr(running ? R.preview_cache_cancel_render : R.prerender), long: { remove(status) }, action: {
             switch status {
             case .rendering: PreviewCache.shared.cancel()
-            case .ready: PreviewCache.shared.pause()
-            case .outdated: PreviewCache.shared.forget()
-            default: PreviewCache.shared.render(state: state, context: Desk.shared.context, scope: scope ?? ClockKt.screenScope())
+            default: state.playing = false; state.preRenderOpen = true
             }
         }) {
             label(running ? "\(Int((PreviewCache.shared.progress * 100).rounded()))%" : tr(R.prerender), 10, running || status == .ready ? Am.Accent : status == .outdated ? Am.Warning : .white)

@@ -83,6 +83,12 @@ fun renderRange(lastFrame: Int, playhead: Int, maxFrames: Int): IntRange {
     return start until start + count
 }
 
+internal fun plannedRange(area: IntRange?, lastFrame: Int, playhead: Int, maxFrames: Int): Pair<IntRange, IntRange> {
+    if (area != null) return area to area.first..minOf(area.last, area.first + maxFrames.coerceAtLeast(1) - 1)
+    val expected = renderRange(lastFrame, playhead, maxFrames)
+    return expected.first..maxOf(lastFrame, 0) to expected
+}
+
 fun previewRange(lastFrame: Int, playhead: Int, budget: Long, width: Int, height: Int): IntRange =
     renderRange(lastFrame, playhead, framesThatFit(budget, width, height))
 
@@ -341,6 +347,7 @@ object PreviewCache {
         private set
     private var resumable = false
     private var storeSize = 0 to 0
+    private var storeArea by globalState { mutableStateOf<IntRange?>(null) }
     @Volatile private var store: FrameStore? = null
     @Volatile private var stopRequested = false
     @Volatile private var memoryStopped = false
@@ -370,12 +377,25 @@ object PreviewCache {
 
     suspend fun follow(next: CacheKey) {
         val previous = key ?: return
-        if (!automatic || phase == Phase.Rendering || previous.scene == next.scene || previous.copy(scene = next.scene) != next) return
+        if (!automatic) return keep(previous, next)
+        if (phase == Phase.Rendering || previous.scene == next.scene || previous.copy(scene = next.scene) != next) return
         val dirty = withContext(Dispatchers.Default) { previewDirtyRanges(previous.scene, next.scene) }
         currentCoroutineContext().ensureActive()
         if (key !== previous) return
         store?.removeWhere { frame -> dirty.any { frame in it } || frame > next.scene.lastFrame }
         if (dirty.isNotEmpty()) player?.drop()
+        key = next
+        revise(force = true)
+    }
+
+    private suspend fun keep(previous: CacheKey, next: CacheKey) {
+        if (phase != Phase.Ready || previous.scene == next.scene || previous.copy(scene = next.scene) != next) return
+        val frames = first..last
+        if (frames.last > next.scene.lastFrame || previous.scene.fps != next.scene.fps) return
+        val dirty = withContext(Dispatchers.Default) { previewDirtyRanges(previous.scene, next.scene) }
+        currentCoroutineContext().ensureActive()
+        if (key !== previous || dirty.any { it.first <= frames.last && it.last >= frames.first }) return
+        if (rendered == previous) rendered = next
         key = next
         revise(force = true)
     }
@@ -462,7 +482,7 @@ object PreviewCache {
     fun preRender(state: EditorState, resources: Long = state.engine.mediaRevision.value): PreRender = when {
         phase == Phase.Rendering -> PreRender.Rendering
         paused -> PreRender.None
-        phase == Phase.Ready && !automatic && key == keyOf(state, resources) -> PreRender.Ready
+        phase == Phase.Ready && !automatic && key == keyOf(state, resources) -> if (storeArea == PreviewArea.of(state)) PreRender.Ready else PreRender.None
         rendered?.projectId == state.projectId -> PreRender.Outdated
         else -> PreRender.None
     }
@@ -481,12 +501,12 @@ object PreviewCache {
         val folder = app.cacheDir
         val onDisk = runCatching { diskBudget(folder.usableSpace) }.getOrDefault(0L)
         val budget = maxOf(memory, onDisk)
-        val expected = previewRange(scene.lastFrame, state.frame, budget, width, height)
-        val range = expected.first..maxOf(scene.lastFrame, 0)
+        val area = PreviewArea.of(state)
+        val (range, expected) = plannedRange(area, scene.lastFrame, state.frame, framesThatFit(budget, width, height))
         val next = keyOf(state)
         val cell = checkerCell
-        val kept = store?.takeIf { paused && !automatic && phase == Phase.Ready && key == next && storeSize == width to height }
-        if (kept != null && (!resumable || kept.last >= scene.lastFrame)) {
+        val kept = store?.takeIf { paused && !automatic && phase == Phase.Ready && key == next && storeSize == width to height && storeArea == area }
+        if (kept != null && (!resumable || kept.last >= range.last)) {
             paused = false
             rendered = next
             revise(force = true)
@@ -530,7 +550,9 @@ object PreviewCache {
                 val per = built.count.coerceAtLeast(1)
                 Log.i(TAG, "render %s frames=%d of %d size=%dx%d bytes=%d avg=%d budget=%d ms=%.0f perFrame=%.1f still=%.1f encode=%.1f".format(
                     outcome, built.count, range.count(), width, height, built.bytes, built.bytes / per, budget, ms, ms / per, stillNs / 1e6 / per, encodeNs / 1e6 / per))
-                finish(app, next.copy(resources = resources), built, width, height, outcome, scene.lastFrame, scene.fps)
+                storeArea = area
+                finish(app, next.copy(resources = resources), built, width, height, outcome, area ?: 0..scene.lastFrame, scene.fps)
+                if (area != null && store === built && !paused && !state.playing) state.frame = area.first
             } finally {
                 if (building === made) building = null
             made?.let { if (store !== it) it.close() }
@@ -599,7 +621,7 @@ object PreviewCache {
         return runtime.maxMemory() - (runtime.totalMemory() - runtime.freeMemory()) > needed + 24 * MIB
     }
 
-    private fun finish(context: Context, next: CacheKey, built: FrameStore, width: Int, height: Int, outcome: Outcome, lastFrame: Int, fps: Int) {
+    private fun finish(context: Context, next: CacheKey, built: FrameStore, width: Int, height: Int, outcome: Outcome, wanted: IntRange, fps: Int) {
         if (outcome == Outcome.NoMemory) {
             clear()
             toast(context, context.getString(R.string.preview_cache_no_memory))
@@ -622,7 +644,7 @@ object PreviewCache {
         progress = 1f
         when {
             outcome == Outcome.Failed -> toast(context, context.getString(R.string.preview_cache_failed))
-            (outcome != Outcome.Stopped || memoryStopped) && (built.first > 0 || built.last < lastFrame) ->
+            (outcome != Outcome.Stopped || memoryStopped) && (built.first > wanted.first || built.last < wanted.last) ->
                 toast(context, context.getString(R.string.preview_cache_partial, timecode(built.first, fps), timecode(built.last + 1, fps)))
         }
     }
@@ -663,6 +685,7 @@ object PreviewCache {
         key = null
         paused = false
         resumable = false
+        storeArea = null
         player?.close()
         player = null
         phase = Phase.Empty

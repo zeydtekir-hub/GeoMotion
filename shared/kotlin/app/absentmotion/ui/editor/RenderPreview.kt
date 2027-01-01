@@ -238,8 +238,10 @@ internal fun previewNotes(state: EditorState): MutableState<Boolean> {
     val outdated by remember(state, resources) { derivedStateOf { PreviewCache.preRender(state, resources) == PreviewCache.PreRender.Outdated } }
     val stale = remember { mutableStateOf(false) }
     LaunchedEffect(outdated, state.playing) {
-        stale.value = outdated
+        if (!outdated) stale.value = false
         if (outdated) {
+            delay(STALE_AFTER_MS)
+            stale.value = true
             delay(STALE_NOTE_MS)
             stale.value = false
         }
@@ -277,6 +279,7 @@ internal fun RenderPreviewNotes(state: EditorState, modifier: Modifier) {
     }
 }
 
+private const val STALE_AFTER_MS = 400L
 private const val STALE_NOTE_MS = 5_000L
 
 private data class PreparationRequest(val key: app.absentmotion.editor.CacheKey, val frame: Int, val eligible: Boolean, val fit: Float, val cell: Float)
@@ -286,6 +289,12 @@ private fun AutomaticPreview(state: EditorState) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val resources by state.engine.mediaRevision.collectAsState()
+    LaunchedEffect(state, state.settings.backgroundPreview) {
+        if (!state.settings.backgroundPreview) snapshotFlow { PreviewCache.keyOf(state) to PreviewCache.phase }.collectLatest { (key) ->
+            delay(100)
+            PreviewCache.follow(key)
+        }
+    }
     val thermal = remember(context) { app.absentmotion.export.ThermalMonitor.of(context) }
     val enabled = state.settings.backgroundPreview
     LaunchedEffect(enabled) { if (!enabled && PreviewCache.automatic) PreviewCache.clear() }

@@ -183,6 +183,7 @@ import app.absentmotion.editor.canUngroup
 import app.absentmotion.editor.EditorPanel
 import app.absentmotion.editor.MultiSelect
 import app.absentmotion.editor.EditorState
+import app.absentmotion.editor.PreviewArea
 import app.absentmotion.editor.PreviewCache
 import app.absentmotion.editor.toggleBookmark
 import app.absentmotion.editor.removeAllBookmarks
@@ -2697,6 +2698,7 @@ internal fun DrawScope.drawTimeline(view: TimelineView, measurer: TextMeasurer, 
             if (view.layers.isNotEmpty()) drawRuler(time, fps, state.scene.lastFrame, step)
             if (view.layers.isNotEmpty() && (state.scene.isElement || state.inGroup)) drawRetimeMarks(state.scene, time)
         }
+        PreviewArea.of(state)?.let { drawPreviewArea(it, time, fps, if (desktop) view.headerWidth else 0f, view.rulerH) }
         if (view.layers.isNotEmpty() && !state.inGroup) drawCacheBar(view, time, fps, if (desktop) view.headerWidth else 0f, view.rulerH)
     }
     val stripe = TimelineMath.frameTimeMs(2 * step, fps) * time.pxPerMs
@@ -2968,6 +2970,18 @@ private fun DrawScope.drawBookmark(x: Float, outline: Path, colour: Color) {
     }
     outline.close()
     drawPath(outline, colour)
+}
+
+private fun DrawScope.drawPreviewArea(area: IntRange, time: TimeScale, fps: Int, left: Float, rulerH: Float) {
+    val start = time.x(TimelineMath.frameTimeMs(area.first, fps))
+    val end = time.x(TimelineMath.frameTimeMs(area.last + 1, fps))
+    if (end < left || start > size.width) return
+    val edge = 2.dp.toPx()
+    clipRect(left = left) {
+        drawRect(Am.Accent.copy(alpha = 0.22f), Offset(start, 0f), Size(end - start, rulerH))
+        drawRect(Am.Accent, Offset(start, 0f), Size(edge, rulerH))
+        drawRect(Am.Accent, Offset(end - edge, 0f), Size(edge, rulerH))
+    }
 }
 
 private fun DrawScope.drawCacheBar(view: TimelineView, time: TimeScale, fps: Int, left: Float, rulerH: Float) {

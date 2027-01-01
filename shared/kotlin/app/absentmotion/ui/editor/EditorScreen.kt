@@ -60,6 +60,7 @@ import kotlinx.coroutines.withContext
 import app.absentmotion.editor.canTrack
 import app.absentmotion.editor.EditorPanel
 import app.absentmotion.editor.EditorState
+import app.absentmotion.editor.PreviewArea
 import app.absentmotion.editor.MultiSelect
 import app.absentmotion.editor.stepBack
 import app.absentmotion.editor.ungroupQuestion
@@ -592,13 +593,14 @@ internal fun PlaybackLoop(state: EditorState) {
                         previewFrameOffset(now - startNanos, fps, speed)
                     }
                     val frame = steadyFrame(position, shown, stepped, tick * fps * speed / 4e9)
-                    if (frame > state.scene.lastFrame) {
-                        if (state.settings.loopingPlay && state.scene.lastFrame > 0) {
-                            startFrame = 0
-                            startMs = state.scene.frameStart(0)
+                    val area = PreviewArea.repeated(state, shown)
+                    if (frame > (area?.last ?: state.scene.lastFrame)) {
+                        if (area != null || state.settings.loopingPlay && state.scene.lastFrame > 0) {
+                            startFrame = area?.first ?: 0
+                            startMs = state.scene.frameStart(startFrame)
                             startNanos = now
                             audible = audio?.play(startMs.toDouble(), speed / 4.0) == true
-                            state.frame = 0
+                            state.frame = startFrame
                         } else {
                             state.parkAtEnd()
                             state.playing = false

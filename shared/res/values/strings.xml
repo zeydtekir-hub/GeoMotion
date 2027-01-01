@@ -4016,4 +4016,9 @@
     <string name="map_3d">3D Map</string>
     <string name="map_3d_done">3D map ready. Drag the camera keyframes wherever you like.</string>
     <string name="map_3d_short">The layer is too short here. Move the playhead further back or make the layer longer.</string>
+    <string name="prerender_area">Pre-render Area</string>
+    <string name="prerender_area_hint">Drag the handles. The preview shows the start and the end.</string>
+    <string name="prerender_whole">Whole Project</string>
+    <string name="prerender_repeat">Repeat this area</string>
+    <string name="prerender_length">%1$s long</string>
 </resources>

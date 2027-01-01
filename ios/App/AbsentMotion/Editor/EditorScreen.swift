@@ -358,6 +358,7 @@ private struct EditorScreens: ViewModifier {
             .layer(state.soundTrackPick) { pick in SoundTracksDialog(pick: pick) }
             .layer(state.fullColor) { color in FullColorPicker(state: state.captionsOpen ? nil : state, settings: state.settings, color: color) { state.endGesture(); state.fullColor = nil } }
             .layer(state.cameraOpen) { EditorCamera(state: state) }
+            .layer(state.preRenderOpen) { PreRenderSheet(state: state) { state.preRenderOpen = false } }
             .layer(state.captionsOpen) { CaptionsSheet(state: state) { state.captionsOpen = false } }
             .layer(state.recordOpen) { RecordSheet(state: state) { state.recordOpen = false } }
             .layer(state.enhanceCompare) { images in EnhanceCompareSheet(images: images) { state.enhanceCompare = nil } }

@@ -3980,4 +3980,9 @@
     <string name="map_3d">3D-Karte</string>
     <string name="map_3d_done">3D-Karte fertig. Schieb die Keyframes der Kamera, wie du willst.</string>
     <string name="map_3d_short">Die Ebene ist hier zu kurz. Geh weiter nach vorn oder mach die Ebene länger.</string>
+    <string name="prerender_area">Bereich vorrendern</string>
+    <string name="prerender_area_hint">Zieh an den Griffen. Die Vorschau zeigt dir Anfang und Ende.</string>
+    <string name="prerender_whole">Ganzes Projekt</string>
+    <string name="prerender_repeat">Bereich wiederholen</string>
+    <string name="prerender_length">Länge: %1$s</string>
 </resources>

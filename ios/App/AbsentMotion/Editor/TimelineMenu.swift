@@ -119,6 +119,7 @@ struct TimelineMenus: ViewModifier {
         row(R.menu_remove_all_bookmarks, on: !state.scene.bookmarks.isEmpty) { state.removeAllBookmarks() }
         row(R.menu_select_all_layers) { state.selectAll() }
         row(R.menu_remove_empty_gaps, on: state.hasEmptyGaps) { state.removeEmptyGaps() }
+        row(R.prerender_area) { state.playing = false; state.preRenderOpen = true }
         row(R.range_set_in) { state.setRangeIn() }
         row(R.range_set_out) { state.setRangeOut() }
         row(R.range_clear, on: marks.inMs != nil || marks.outMs != nil) { state.clearRange() }
