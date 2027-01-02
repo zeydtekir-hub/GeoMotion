@@ -5638,6 +5638,24 @@
     }
    }
   },
+  "landgrowth": {
+   "description": "Sprawia, że terytorium na mapie świata wyrasta ze swojej granicy lub kurczy się do niej. Postęp prowadzi od wcześniejszego terytorium do późniejszego.",
+   "name": "Wzrost terytorium",
+   "params": {
+    "after": {
+     "label": "Kolor po"
+    },
+    "before": {
+     "label": "Kolor przed"
+    },
+    "progress": {
+     "label": "Postęp"
+    },
+    "softness": {
+     "label": "Miękkość"
+    }
+   }
+  },
   "lensblur": {
    "description": "Wirujące rozmycie, które pozostawia ostry obszar wokół środka i narasta ku krawędziom. Przy ustawieniu Rozmycie: Zoom obraz jest zamiast tego rozmazywany od środka na zewnątrz, także poza krawędzie warstwy.",
    "name": "Rozmycie obiektywu",

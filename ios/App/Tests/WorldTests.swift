@@ -28,7 +28,7 @@ final class WorldTests: XCTestCase {
     func testTheChosenWorldBecomesAQhdProject() async throws {
         let atlas = try await WorldHost.shared.atlas(year: 0)
         let picked = try ["AT", "TR"].map { code in try XCTUnwrap(atlas.countries.first { $0.code == code }) }
-        let wish = WorldWish(projection: 0, look: 0, picked: picked, left: 0, top: 0, part: 1, morph: false, flags: [])
+        let wish = WorldWish(projection: 0, look: 0, picked: picked, left: 0, top: 0, part: 1, morph: false, flags: [], journey: nil)
         let id = try await WorldHost.shared.create(app: app, atlas: atlas, wish: wish, width: 2560, height: 1440)
         let made = try XCTUnwrap(id)
         defer { app.store.delete(id: made, aiDir: nil, keep: false) }
@@ -44,7 +44,7 @@ final class WorldTests: XCTestCase {
     func testOneTapTurnsTheWorldIntoA3dMap() async throws {
         let atlas = try await WorldHost.shared.atlas(year: 0)
         let picked = try ["AT", "TR"].map { code in try XCTUnwrap(atlas.countries.first { $0.code == code }) }
-        let wish = WorldWish(projection: 0, look: 0, picked: picked, left: 0, top: 0, part: 1, morph: false, flags: [])
+        let wish = WorldWish(projection: 0, look: 0, picked: picked, left: 0, top: 0, part: 1, morph: false, flags: [], journey: nil)
         let id = try await WorldHost.shared.create(app: app, atlas: atlas, wish: wish, width: 2560, height: 1440)
         let made = try XCTUnwrap(id)
         defer { app.store.delete(id: made, aiDir: nil, keep: false) }
@@ -74,7 +74,7 @@ final class WorldTests: XCTestCase {
     func testTwoCountriesCanBecomeOneThatChanges() async throws {
         let atlas = try await WorldHost.shared.atlas(year: 0)
         let picked = try ["AT", "TR"].map { code in try XCTUnwrap(atlas.countries.first { $0.code == code }) }
-        let wish = WorldWish(projection: 0, look: 0, picked: picked, left: 0.45, top: 0.15, part: 0.2, morph: true, flags: [])
+        let wish = WorldWish(projection: 0, look: 0, picked: picked, left: 0.45, top: 0.15, part: 0.2, morph: true, flags: [], journey: nil)
         let id = try await WorldHost.shared.create(app: app, atlas: atlas, wish: wish, width: 2560, height: 1440)
         let made = try XCTUnwrap(id)
         defer { app.store.delete(id: made, aiDir: nil, keep: false) }
@@ -94,7 +94,7 @@ final class WorldTests: XCTestCase {
         let flags = [ottoman, turkey].map { FlagHost.shared.key(country: $0) ?? "" }
         XCTAssertEqual(flags, ["ottoman", "tr"])
         let picked = [ottoman, try XCTUnwrap(today.countries.first { $0.code == "AT" })]
-        let wish = WorldWish(projection: 0, look: 0, picked: picked, left: 0.45, top: 0.15, part: 0.25, morph: true, flags: ["ottoman", "at"])
+        let wish = WorldWish(projection: 0, look: 0, picked: picked, left: 0.45, top: 0.15, part: 0.25, morph: true, flags: ["ottoman", "at"], journey: nil)
         let id = try await WorldHost.shared.create(app: app, atlas: today, wish: wish, width: 2560, height: 1440)
         let made = try XCTUnwrap(id)
         defer { app.store.delete(id: made, aiDir: nil, keep: false) }

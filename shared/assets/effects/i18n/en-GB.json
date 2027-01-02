@@ -810,6 +810,16 @@
     }
    }
   },
+  "landgrowth": {
+   "params": {
+    "after": {
+     "label": "Colour After"
+    },
+    "before": {
+     "label": "Colour Before"
+    }
+   }
+  },
   "lensblur": {
    "description": "A spinning blur that leaves a sharp area around the centre and grows towards the edges. Blur Zoom smears outward from the centre instead, past the layer's edges.",
    "params": {

@@ -132,6 +132,7 @@ data class EffectDefinition(
     val repeat: String? = null,
     val condition: Pair<String, Float>? = null,
     val sides: String? = null,
+    val internal: Boolean = false,
 ) {
     val available: Boolean get() = status == "ok"
     val pictureFiles: List<String> get() = images.values.filter { it.endsWith(".png") }
@@ -231,6 +232,7 @@ data class EffectDefinition(
                 page = json.optString("name", key).lowercase(Locale.US).replace(Regex("[^a-z0-9]"), ""),
                 aliases = List(aliases.length()) { aliases.optString(it) }.filter { it.isNotBlank() },
                 passes = stages.passes, images = stages.images, repeat = stages.repeat, condition = stages.condition, sides = json.optString("sides").takeIf { it.isNotBlank() },
+                internal = json.optBoolean("internal"),
                 alsoIn = (json.optJSONArray("also") ?: JSONArray()).let { a -> List(a.length()) { a.getString(it) } }.onEach { require(it in EffectCatalog.Categories && it != category) { "$key: unknown also category $it" } },
                 shortcuts = List(shortcuts.length()) { i ->
                     shortcuts.getJSONObject(i).let { s ->

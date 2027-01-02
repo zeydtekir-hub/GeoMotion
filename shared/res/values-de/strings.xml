@@ -3925,10 +3925,8 @@
     <string name="world_years">Jahr</string>
     <string name="world_source_history">Daten: historical-basemaps von André Ourednik und Mitwirkenden (GPL-3.0), offline. Historische Grenzen sind ungefähr und teils umstritten.</string>
     <string name="world_hint_history">Tippe ein Reich an, wähle ein anderes Jahr und tippe wieder. Ab zwei Auswahlen kannst du sie ineinander verwandeln.</string>
-    <string name="world_morph_many">Durch %1$d Stationen verwandeln</string>
     <string name="world_tiles">Lieber Satellitenkarte</string>
     <string name="map_sharp_qhd">QHD (1440p)</string>
-    <string name="world_morph">%1$s in %2$s verwandeln</string>
     <string name="combine_title">Formen kombinieren</string>
     <string name="combine_unite">Vereinen</string>
     <string name="combine_subtract">Abziehen</string>
@@ -3988,4 +3986,12 @@
     <string name="map_lands_add">Land mit Flagge</string>
     <string name="map_lands_title">Länder auf der Karte</string>
     <string name="map_lands_hint">Tippe die Länder an, die du willst. Jedes liegt genau an seiner Stelle, ist mit der Flagge gefüllt und bewegt sich mit der Karte.</string>
+    <string name="world_together">Nebeneinander</string>
+    <string name="world_grow">Gebiet wächst</string>
+    <string name="world_shape">Form verwandeln</string>
+    <string name="world_satellite">Satellitenkarte</string>
+    <string name="world_heading">Titel und Jahr</string>
+    <string name="world_grow_hint">Nacheinander: Gemeinsames Land bleibt liegen, neues wächst aus der Grenze, die Kamera fährt mit. Mit Musik wechselt es auf dem Beat.</string>
+    <string name="journey_land">Gebiet</string>
+    <string name="journey_year">Jahr</string>
 </resources>

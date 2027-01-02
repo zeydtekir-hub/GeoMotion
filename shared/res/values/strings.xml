@@ -3961,10 +3961,8 @@
     <string name="world_years">Year</string>
     <string name="world_source_history">Data: historical-basemaps by André Ourednik and contributors (GPL-3.0), works offline. Historical borders are approximate and partly disputed.</string>
     <string name="world_hint_history">Tap an empire, choose another year and tap again. Two or more picks can change into each other.</string>
-    <string name="world_morph_many">Change through %1$d stations</string>
     <string name="world_tiles">Satellite map instead</string>
     <string name="map_sharp_qhd">QHD (1440p)</string>
-    <string name="world_morph">Change %1$s into %2$s</string>
     <string name="combine_title">Combine shapes</string>
     <string name="combine_unite">Unite</string>
     <string name="combine_subtract">Subtract</string>
@@ -4024,4 +4022,12 @@
     <string name="map_lands_add">Country with flag</string>
     <string name="map_lands_title">Countries on the Map</string>
     <string name="map_lands_hint">Tap the countries you want. Each one sits exactly in its place, filled with its flag, and moves with the map.</string>
+    <string name="world_together">Side by side</string>
+    <string name="world_grow">Territory grows</string>
+    <string name="world_shape">Shape morph</string>
+    <string name="world_satellite">Satellite map</string>
+    <string name="world_heading">Title and year</string>
+    <string name="world_grow_hint">One after another: shared land stays put, new land grows out of the border, and the camera follows. With music, it changes on the beat.</string>
+    <string name="journey_land">Territory</string>
+    <string name="journey_year">Year</string>
 </resources>

@@ -303,12 +303,56 @@ const { chromium } = require('playwright'); const fs = require('fs');
         subprocess.run(['node', f'{folder}/run.js', f'{folder}/jobs.json'], check=True)
 
 
+def ground(image):
+    width, height = image.size
+    edge = {image.getpixel((x, y)) for x in range(2, width - 2, 4) for y in (2, height - 3)} | {image.getpixel((x, y)) for y in range(2, height - 2, 4) for x in (2, width - 3)}
+    return edge.pop() if len(edge) == 1 else None
+
+
+def emblem(image, plain):
+    import numpy as np
+    from PIL import Image
+    pixels = np.asarray(image).astype(float)
+    away = pixels - np.array(plain)
+    alpha = np.clip((np.abs(away).max(axis=2) - 12) / 90, 0, 1)
+    colour = np.clip(np.array(plain) + away / np.maximum(alpha, 1 / 255)[..., None], 0, 255)
+    return Image.fromarray(np.dstack([np.where(alpha[..., None] < 1, colour, pixels), alpha * 255]).round().astype('uint8'), 'RGBA')
+
+
+WHOLE = {'kz', 'lk', 'mv'}
+
+
+def emblems():
+    from PIL import Image
+    folder, listed = OUT / 'emblems', []
+    folder.mkdir(exist_ok=True)
+    for old in folder.glob('*.png'):
+        old.unlink()
+    for picture in sorted(OUT.glob('*.png')):
+        image = Image.open(picture).convert('RGB')
+        plain = ground(image)
+        if not plain or picture.stem in WHOLE:
+            continue
+        cut = emblem(image, plain)
+        box = cut.getchannel('A').point(lambda a: 255 if a > 40 else 0).getbbox()
+        if box and ((box[3] - box[1]) / image.height > 0.95 or (box[2] - box[0]) / image.width > 0.9 and (box[3] - box[1]) / image.height >= 0.9):
+            continue
+        size = (0, 0)
+        if box:
+            cut = cut.crop((max(box[0] - 2, 0), max(box[1] - 2, 0), min(box[2] + 2, image.width), min(box[3] + 2, image.height)))
+            cut.thumbnail((640, 640), Image.Resampling.LANCZOS)
+            cut.quantize(255, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(folder / picture.name, optimize=True)
+            size = cut.size
+        listed.append(f'{picture.stem}\t#%02x%02x%02x\t{size[0]}\t{size[1]}\n' % plain)
+    (OUT / 'grounds.tsv').write_text(''.join(listed))
+
+
 def main(package, commons):
     from PIL import Image
     codes, listed = {}, []
     shapes = Path(package) / 'flags/4x3'
     OUT.mkdir(exist_ok=True)
-    for old in OUT.glob('*'):
+    for old in OUT.glob('*.*'):
         old.unlink()
     with tempfile.TemporaryDirectory() as folder:
         jobs = []
@@ -333,6 +377,7 @@ def main(package, commons):
         for picture in (job[1] for job in jobs):
             image = Image.open(picture).convert('RGB').quantize(128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
             image.save(OUT / Path(picture).name, optimize=True)
+    emblems()
     (OUT / 'list.tsv').write_text(''.join('\t'.join(row) + '\n' for row in listed))
     found = defaultdict(dict)
     years = sorted(int(f.stem) for f in (GEO / 'history').glob('*.tsv'))

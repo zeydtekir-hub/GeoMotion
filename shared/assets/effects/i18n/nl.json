@@ -5638,6 +5638,24 @@
     }
    }
   },
+  "landgrowth": {
+   "description": "Laat een gebied op de wereldkaart uit zijn grens groeien of ernaartoe krimpen. Voortgang loopt van het eerdere naar het latere gebied.",
+   "name": "Groeiend gebied",
+   "params": {
+    "after": {
+     "label": "Kleur achteraf"
+    },
+    "before": {
+     "label": "Kleur vooraf"
+    },
+    "progress": {
+     "label": "Voortgang"
+    },
+    "softness": {
+     "label": "Zachtheid"
+    }
+   }
+  },
   "lensblur": {
    "description": "Een draaiende vervaging die een scherp gebied rond het midden laat en naar de randen toe sterker wordt. Vervaging Zoomen smeert in plaats daarvan vanuit het midden naar buiten, tot voorbij de randen van de laag.",
    "name": "Lensvervaging",

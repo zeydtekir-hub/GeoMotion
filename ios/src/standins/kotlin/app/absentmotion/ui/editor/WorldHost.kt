@@ -7,6 +7,7 @@ import app.absentmotion.editor.FlagPicture
 import app.absentmotion.editor.WorldLook
 import app.absentmotion.editor.WorldNames
 import app.absentmotion.editor.addWorld
+import app.absentmotion.editor.journeyBeats
 import app.absentmotion.editor.label
 import app.absentmotion.editor.landingFrame
 import app.absentmotion.editor.withWorld
@@ -27,10 +28,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
-class WorldWish(val projection: Int, val look: Int, val picked: List<WorldCountry>, val left: Double, val top: Double, val part: Double, val morph: Boolean = false, val flags: List<String> = emptyList()) {
+class WorldWish(val projection: Int, val look: Int, val picked: List<WorldCountry>, val left: Double, val top: Double, val part: Double, val morph: Boolean = false, val flags: List<String> = emptyList(), val journey: JourneyWish? = null) {
     fun frame(width: Int, height: Int) = WorldFrame(WorldProjection.entries[projection], width, height, left, top, part)
 
-    internal fun into(scene: Scene, atlas: WorldAtlas, at: Int, seconds: Int, names: WorldNames, pictures: Map<WorldCountry, FlagPicture>): Pair<Scene, Long>? {
+    internal suspend fun made(settings: AppSettings, store: ProjectStore, project: String, scene: Scene, atlas: WorldAtlas, at: Int, beats: List<Int>, language: String): Pair<Scene, Long>? {
+        if (journey != null) return journey.made(settings, store, project, scene, atlas, WorldLook.entries[look], flags, at, beats, language)
+        val pictures = pictures(settings, store, project)
+        return withContext(Dispatchers.Default) { into(scene, atlas, at, settings.defaultLayerDuration, worldNames(language), pictures) }
+    }
+
+    private fun into(scene: Scene, atlas: WorldAtlas, at: Int, seconds: Int, names: WorldNames, pictures: Map<WorldCountry, FlagPicture>): Pair<Scene, Long>? {
         val frame = frame(scene.width, scene.height)
         val colours = WorldLook.entries[look]
         return if (morph && picked.size > 1) scene.withWorldMorph(atlas, frame, colours, picked, at, seconds, names, pictures)
@@ -83,8 +90,7 @@ object WorldHost {
         val id = withContext(Dispatchers.IO) { app.store.create(empty) }
         var made = false
         try {
-            val pictures = wish.pictures(app.settings, app.store, id)
-            val scene = withContext(Dispatchers.Default) { wish.into(empty, atlas, 0, app.settings.defaultLayerDuration, names, pictures)?.first }
+            val scene = wish.made(app.settings, app.store, id, empty, atlas, 0, emptyList(), language)?.first
             if (scene != null) withContext(Dispatchers.IO) { app.store.save(id, scene) }
             made = scene != null
         } finally {
@@ -102,10 +108,8 @@ object WorldHost {
     suspend fun add(state: EditorState, atlas: WorldAtlas, wish: WorldWish): Boolean = fromSwift {
         val before = state.scene
         val at = state.landingFrame()
-        val names = worldNames(language)
-        val seconds = state.settings.defaultLayerDuration
-        val pictures = wish.pictures(state.settings, state.store, state.projectId)
-        val made = withContext(Dispatchers.Default) { wish.into(before, atlas, at, seconds, names, pictures) }
+        val beats = if (wish.journey == null) emptyList() else state.journeyBeats(Desk.context, at)
+        val made = wish.made(state.settings, state.store, state.projectId, before, atlas, at, beats, language)
         made != null && state.addWorld(made, before, at)
     }
 }

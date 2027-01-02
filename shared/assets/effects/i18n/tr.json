@@ -5638,6 +5638,24 @@
     }
    }
   },
+  "landgrowth": {
+   "description": "Dünya haritasındaki bir bölgeyi sınırından dışarı büyütür veya sınırına doğru küçültür. İlerleme, önceki bölgeden sonraki bölgeye gider.",
+   "name": "Toprak Büyümesi",
+   "params": {
+    "after": {
+     "label": "Sonraki Renk"
+    },
+    "before": {
+     "label": "Önceki Renk"
+    },
+    "progress": {
+     "label": "İlerleme"
+    },
+    "softness": {
+     "label": "Yumuşaklık"
+    }
+   }
+  },
   "lensblur": {
    "description": "Merkez çevresinde keskin bir alan bırakan ve kenarlara doğru güçlenen, dönen bir bulanıklık. Bulanıklaştırma Yakınlaştırma olduğunda bulanıklık bunun yerine merkezden dışa doğru, katmanın kenarlarını aşarak yayılır.",
    "name": "Lens Bulanıklığı",

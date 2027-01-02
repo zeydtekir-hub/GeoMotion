@@ -5638,6 +5638,24 @@
     }
    }
   },
+  "landgrowth": {
+   "description": "Membuat wilayah pada peta dunia berkembang dari sempadannya atau mengecut semula. Kemajuan bergerak daripada wilayah lama ke wilayah baharu.",
+   "name": "Pertumbuhan Wilayah",
+   "params": {
+    "after": {
+     "label": "Warna Selepas"
+    },
+    "before": {
+     "label": "Warna Sebelum"
+    },
+    "progress": {
+     "label": "Kemajuan"
+    },
+    "softness": {
+     "label": "Kelembutan"
+    }
+   }
+  },
   "lensblur": {
    "description": "Kabur berputar yang meninggalkan kawasan tajam di sekeliling pusat dan semakin kuat ke arah tepi. Kabur Zum pula merebak ke luar dari pusat, melepasi tepi lapisan.",
    "name": "Kabur Lensa",

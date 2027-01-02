@@ -67,7 +67,7 @@ Icon (`ios/icon.py`), Webtexturen und Paketbilder sind selbst erzeugt. Keine neu
 | [historical-basemaps](https://github.com/aourednik/historical-basemaps), André Ourednik und Mitwirkende, Commit `2bc211e` vom 1.12.2026 | GPL-3.0 | 59 Weltkarten von 123.000 v. Chr. bis 2012 in `shared/assets/geo/history`; geändert: gleichnamige Gebiete vereint, vereinfacht, Namen übersetzt (`tools/history_names.tsv`), fehlende Namen für Schweiz und Taiwan ergänzt |
 | [flag-icons](https://github.com/lipis/flag-icons) 7.10.0, Panayiotis Lipiridis | MIT | moderne Flaggen in `shared/assets/geo/flags`, in PNG umgewandelt |
 
-Die historischen Flaggen in `shared/assets/geo/flags` sind selbst gezeichnet (`tools/build_flags.py`, dort `DRAWN`; teils vereinfacht ohne Wappen) oder gemeinfreie Dateien von Wikimedia Commons (dort `COMMONS`), in PNG umgewandelt. Erzeugt mit `python3 tools/build_flags.py <flag-icons> <Ordner mit den Dateien von Commons als Schlüssel.svg>` (braucht Playwright und Pillow, nur beim Erzeugen).
+Die historischen Flaggen in `shared/assets/geo/flags` sind selbst gezeichnet (`tools/build_flags.py`, dort `DRAWN`; teils vereinfacht ohne Wappen) oder gemeinfreie Dateien von Wikimedia Commons (dort `COMMONS`), in PNG umgewandelt. Erzeugt mit `python3 tools/build_flags.py <flag-icons> <Ordner mit den Dateien von Commons als Schlüssel.svg>` (braucht Playwright und Pillow, nur beim Erzeugen). Die Wappen in `emblems` und die Grundfarben in `grounds.tsv` sind aus diesen Flaggen ausgeschnitten; es gilt jeweils die Lizenz der Flagge.
 
 | Flagge | Datei auf commons.wikimedia.org | Lizenz laut Commons |
 |---|---|---|

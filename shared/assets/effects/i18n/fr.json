@@ -5638,6 +5638,24 @@
     }
    }
   },
+  "landgrowth": {
+   "description": "Fait grandir un territoire de la carte du monde depuis sa frontière, ou le fait se rétracter vers elle. Progression va de l’ancien territoire au nouveau.",
+   "name": "Croissance du territoire",
+   "params": {
+    "after": {
+     "label": "Couleur après"
+    },
+    "before": {
+     "label": "Couleur avant"
+    },
+    "progress": {
+     "label": "Progression"
+    },
+    "softness": {
+     "label": "Douceur"
+    }
+   }
+  },
   "lensblur": {
    "description": "Un flou tournant qui laisse une zone nette autour du centre et s’accentue vers les bords. Avec Flou sur Zoom, il s’étire plutôt vers l’extérieur depuis le centre, au-delà des bords du calque.",
    "name": "Flou d’objectif",

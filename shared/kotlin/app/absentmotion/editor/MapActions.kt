@@ -52,6 +52,13 @@ suspend fun EditorState.add3dMap(context: Context): Boolean {
     return show(scene.with3dMap(chosen, timing, tiltEffects() ?: return false, tiltNames()), timing.start)
 }
 
+internal suspend fun EditorState.journeyBeats(context: Context, at: Int): List<Int> {
+    val marks = scene.bookmarks.filter { it > scene.frameStart(at) }
+    return if (marks.size >= JOURNEY_MARKS) marks else scene.musicAt(at)?.let { heardBeats(context, it) }.orEmpty()
+}
+
+private const val JOURNEY_MARKS = 3
+
 private suspend fun EditorState.heardBeats(context: Context, music: Layer): List<Int> = try {
     val analysis = analyzeLayerBeats(context, scene, music)
     if (analysis.rhythmic) MapMove.calmed(analysis.pick()).map { (music.startTime + it).roundToInt() } else emptyList()

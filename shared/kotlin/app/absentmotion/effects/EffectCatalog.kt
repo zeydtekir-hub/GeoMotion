@@ -29,7 +29,7 @@ data class EffectCatalog(
 
     fun isNew(effect: EffectDefinition): Boolean = effect.since in newest
 
-    internal val tiles: List<EffectDefinition> by lazy(LazyThreadSafetyMode.PUBLICATION) { definitions + definitions.flatMap { it.shortcutTiles() } }
+    internal val tiles: List<EffectDefinition> by lazy(LazyThreadSafetyMode.PUBLICATION) { definitions.filterNot { it.internal } + definitions.flatMap { it.shortcutTiles() } }
 
     private val listedCache = java.util.concurrent.ConcurrentHashMap<String, List<EffectDefinition>>()
 

@@ -5638,6 +5638,24 @@
     }
    }
   },
+  "landgrowth": {
+   "description": "Pinalalaki ang isang teritoryo sa mapa ng mundo mula sa hangganan nito o pinaliliit pabalik doon. Ang Progreso ay mula sa naunang teritoryo papunta sa kasunod.",
+   "name": "Paglago ng Teritoryo",
+   "params": {
+    "after": {
+     "label": "Kulay Pagkatapos"
+    },
+    "before": {
+     "label": "Kulay Bago"
+    },
+    "progress": {
+     "label": "Progreso"
+    },
+    "softness": {
+     "label": "Lambot"
+    }
+   }
+  },
   "lensblur": {
    "description": "Umiikot na blur na nag-iiwan ng malinaw na bahagi sa paligid ng gitna at lumalakas papunta sa mga gilid. Kapag Zoom ang Blur, pinapahid naman ito palabas mula sa gitna, lampas sa mga gilid ng layer.",
    "name": "Lens Blur",

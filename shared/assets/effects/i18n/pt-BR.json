@@ -5638,6 +5638,24 @@
     }
    }
   },
+  "landgrowth": {
+   "description": "Faz um território do mapa-múndi crescer a partir da fronteira ou encolher de volta a ela. Progresso vai do território anterior ao posterior.",
+   "name": "Crescimento de território",
+   "params": {
+    "after": {
+     "label": "Cor depois"
+    },
+    "before": {
+     "label": "Cor antes"
+    },
+    "progress": {
+     "label": "Progresso"
+    },
+    "softness": {
+     "label": "Suavidade"
+    }
+   }
+  },
   "lensblur": {
    "description": "Um desfoque giratório que deixa uma área nítida ao redor do centro e aumenta em direção às bordas. Com Desfoque em Zoom, o desfoque se espalha para fora a partir do centro, passando das bordas da camada.",
    "name": "Desfoque de lente",

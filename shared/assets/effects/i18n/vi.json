@@ -5638,6 +5638,24 @@
     }
    }
   },
+  "landgrowth": {
+   "description": "Làm một lãnh thổ trên bản đồ thế giới lớn dần từ đường biên giới hoặc thu nhỏ về đó. Tiến trình đi từ lãnh thổ trước đến lãnh thổ sau.",
+   "name": "Lãnh thổ mở rộng",
+   "params": {
+    "after": {
+     "label": "Màu sau"
+    },
+    "before": {
+     "label": "Màu trước"
+    },
+    "progress": {
+     "label": "Tiến trình"
+    },
+    "softness": {
+     "label": "Độ mềm"
+    }
+   }
+  },
   "lensblur": {
    "description": "Làm mờ xoáy tròn, giữ vùng quanh tâm sắc nét và mạnh dần về phía mép. Khi Làm mờ là Thu phóng, vệt nhòe tỏa ra từ tâm, vượt qua cả mép lớp.",
    "name": "Làm mờ thấu kính",

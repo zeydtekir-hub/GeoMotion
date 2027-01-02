@@ -5,7 +5,9 @@ import android.net.Uri
 import app.absentmotion.R
 import app.absentmotion.editor.EditorPanel
 import app.absentmotion.editor.EditorState
+import app.absentmotion.editor.FlagGrounds
 import app.absentmotion.editor.FlagPicture
+import app.absentmotion.editor.JourneyFlag
 import app.absentmotion.editor.flagAt
 import app.absentmotion.editor.flaggedLayer
 import app.absentmotion.editor.keepCopy
@@ -29,6 +31,8 @@ object FlagHost {
     private val language get() = android.content.res.Configuration().locales[0].language
     private val flags by lazy { WorldFlags(read("list.tsv").decodeToString(), read("rules.tsv").decodeToString()) }
 
+    private val grounds by lazy { FlagGrounds(read("grounds.tsv").decodeToString()) }
+
     private fun read(file: String) = Desk.context.assets.open("geo/flags/$file").use { it.readBytes() }
 
     fun all(): List<WorldFlag> = flags.all.sortedBy { it.name(language).lowercase() }
@@ -41,18 +45,26 @@ object FlagHost {
 
     fun has(state: EditorState, layer: Layer): Boolean = state.scene.flagAt(owner(layer), state.frame) != null
 
+    internal suspend fun forJourney(settings: AppSettings, store: ProjectStore, project: String, key: String): JourneyFlag? {
+        val ground = grounds[key] ?: return picture(settings, store, project, key)?.let { JourneyFlag(it, null) }
+        if (ground.plain) return JourneyFlag(null, ground.colour)
+        return kept(settings, store, project, key, "emblems/")?.let { JourneyFlag(it, ground.colour) }
+    }
+
     @Throws(Exception::class)
-    suspend fun picture(settings: AppSettings, store: ProjectStore, project: String, key: String): FlagPicture? = fromSwift {
+    suspend fun picture(settings: AppSettings, store: ProjectStore, project: String, key: String): FlagPicture? = fromSwift { kept(settings, store, project, key, "") }
+
+    private suspend fun kept(settings: AppSettings, store: ProjectStore, project: String, key: String, folder: String): FlagPicture? {
         val context = Desk.context
-        val flag = flags[key] ?: return@fromSwift null
+        val flag = flags[key] ?: return null
         val file = File(context.cacheDir, "flag-$key.png")
         val media = try {
-            withContext(Dispatchers.IO) { file.writeBytes(read("$key.png")) }
+            withContext(Dispatchers.IO) { file.writeBytes(read("$folder$key.png")) }
             mediaDeclaration(context, Uri.fromFile(file))?.let { keepCopy(context, settings, store, project, it, null, always = true) }
         } finally {
             withContext(Dispatchers.IO) { file.delete() }
         }
-        media?.takeIf { store.inMediaFolder(it.uri) }?.let { named(it, flag.name(language)) }
+        return media?.takeIf { store.inMediaFolder(it.uri) }?.let { named(it, flag.name(language)) }
     }
 
     private fun named(media: MediaDeclaration, name: String) = FlagPicture(MediaDeclaration(media.node.with("title", name)), AppText.get(R.string.flag_layer, name))

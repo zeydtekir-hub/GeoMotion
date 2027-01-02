@@ -5638,6 +5638,24 @@
     }
    }
   },
+  "landgrowth": {
+   "description": "Face ca un teritoriu de pe harta lumii să crească din granița sa sau să se retragă spre ea. Progresul merge de la teritoriul anterior la cel ulterior.",
+   "name": "Creșterea teritoriului",
+   "params": {
+    "after": {
+     "label": "Culoare după"
+    },
+    "before": {
+     "label": "Culoare înainte"
+    },
+    "progress": {
+     "label": "Progres"
+    },
+    "softness": {
+     "label": "Finețe"
+    }
+   }
+  },
   "lensblur": {
    "description": "O estompare rotativă care lasă clară zona din jurul centrului și crește spre margini. Estompare pe Zoom întinde în schimb dinspre centru în afară, dincolo de marginile stratului.",
    "name": "Estompare obiectiv",

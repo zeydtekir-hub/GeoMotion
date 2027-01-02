@@ -25,7 +25,7 @@ struct WorldHomeScreen: View {
     @State private var opening = false
 
     var body: some View {
-        WorldChooser(ratio: 16.0 / 9, action: tr(R.world_make), close: close) { atlas, wish in
+        WorldChooser(size: size, action: tr(R.world_make), close: close) { atlas, wish in
             guard let id = try await WorldHost.shared.create(app: app, atlas: atlas, wish: wish, width: Int32(size.width), height: Int32(size.height)) else { return false }
             await open(id)
             return true
@@ -59,7 +59,7 @@ struct WorldEditorScreen: View {
     let state: EditorState
 
     var body: some View {
-        WorldChooser(ratio: CGFloat(state.scene.width) / CGFloat(max(state.scene.height, 1)), action: tr(R.world_add), close: { state.worldOpen = false }) { atlas, wish in
+        WorldChooser(size: WorldSize(width: Int(state.scene.width), height: Int(state.scene.height)), action: tr(R.world_add), close: { state.worldOpen = false }) { atlas, wish in
             try await WorldHost.shared.add(state: state, atlas: atlas, wish: wish).boolValue
         } extra: { EmptyView() } below: { EmptyView() }
     }
@@ -118,7 +118,7 @@ struct WorldChooser<Extra: View, Below: View>: View {
     private static var projections: [Int32] { [R.world_robinson, R.world_equal, R.world_mercator] }
     private static var looks: [Int32] { [R.world_violet, R.world_night, R.world_light, R.world_nature] }
 
-    let ratio: CGFloat
+    let size: WorldSize
     let action: String
     let close: () -> Void
     let make: (WorldAtlas, WorldWish) async throws -> Bool
@@ -133,13 +133,20 @@ struct WorldChooser<Extra: View, Below: View>: View {
     @State private var traces: [WorldKey: CGPath] = [:]
     @State private var part = WorldPart.whole
     @State private var search = ""
-    @State private var morph = false
+    @AppStorage("world.telling") private var telling = WorldTelling.grow
+    @AppStorage("world.satellite") private var satellite = false
+    @AppStorage("world.titled") private var titled = true
+    @State private var connecting = false
+    @State private var progress: Double?
+    @State private var work: Task<Void, Never>?
+    @State private var fault: Int32?
     @AppStorage("world.flags") private var flagged = true
     @State private var ownFlags: [WorldKey: String] = [:]
     @State private var flagFor: WorldCountry?
     @State private var busy = false
-    @State private var failed = false
 
+    private var ratio: CGFloat { CGFloat(size.width) / CGFloat(max(size.height, 1)) }
+    private var grows: Bool { picked.count > 1 && telling == .grow }
     private var wanted: WorldWanted { WorldWanted(projection: projection, year: year) }
     private var ready: Bool { shapes?.wanted == wanted }
 
@@ -161,11 +168,17 @@ struct WorldChooser<Extra: View, Below: View>: View {
                 if years.count > 1 { WorldYears(years: years, active: year) { year = $0 }.disabled(busy) }
                 if picked.isEmpty { label(tr(year == 0 ? R.world_hint : R.world_hint_history), 13, Am.OnDarkDim).multilineTextAlignment(.center).lineLimit(3).frame(minHeight: 34) } else { chosen }
                 if !picked.isEmpty { waving }
-                if picked.count > 1 { change }
-                styles.disabled(busy)
-                extra()
-                if failed { label(tr(R.world_failed), 13, Am.Accent).multilineTextAlignment(.center) }
-                AccentPill(action, enabled: ready && !busy, wide: true, action: run)
+                if picked.count > 1 {
+                    WorldTellingRow(telling: telling, satellite: satellite, titled: titled, tell: { telling = $0; fault = nil }, turnSatellite: turnSatellite, turnTitle: { titled.toggle() }).disabled(busy)
+                }
+                if !grows || !satellite { styles.disabled(busy) }
+                extra().disabled(busy)
+                if let fault { label(tr(fault), 13, Am.Accent).multilineTextAlignment(.center) }
+                if let progress {
+                    AccentPill(tr(R.map_loading, Int(progress * 100)) + " · " + tr(R.cancel), primary: false, wide: true) { work?.cancel() }
+                } else {
+                    AccentPill(action, enabled: ready && !busy, wide: true, action: run)
+                }
                 below().disabled(busy)
                 label(tr(year == 0 ? R.world_source : R.world_source_history), 11, Am.OnDarkDim).lineLimit(3).minimumScaleFactor(0.8).multilineTextAlignment(.center)
             }
@@ -177,6 +190,7 @@ struct WorldChooser<Extra: View, Below: View>: View {
                 DialogPill(tr(R.flag_none), primary: false, editor: true) { choose(flag: "", for: country) }.frame(maxWidth: .infinity)
             }
         }
+        .layer(connecting) { WorldKeyLayer(close: { connecting = false }, connected: { connecting = false; satellite = true }) }
         .task { await loadYears() }
         .task(id: wanted) { await load() }
     }
@@ -258,14 +272,9 @@ struct WorldChooser<Extra: View, Below: View>: View {
         flagFor = nil
     }
 
-    private var change: some View {
-        let names = picked.map { WorldHost.shared.name(country: $0) }
-        let text = names.count == 2 ? tr(R.world_morph, names[0], names[1]) : tr(R.world_morph_many, names.count)
-        return Press(text, enabled: !busy, scale: 0.97, action: { morph.toggle() }) {
-            label(text, 13, morph ? Am.OnAccent : Am.OnDark, .bold).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center).padding(.horizontal, 12)
-                .frame(maxWidth: .infinity, minHeight: 38).background(morph ? Am.Accent : Am.Field, in: Capsule())
-        }
-        .accessibilityAddTraits(morph ? .isSelected : [])
+    private func turnSatellite() {
+        fault = nil
+        if satellite { satellite = false } else if MapKey.read() == nil { connecting = true } else { satellite = true }
     }
 
     private var found: [WorldCountry] {
@@ -328,23 +337,37 @@ struct WorldChooser<Extra: View, Below: View>: View {
             if Task.isCancelled { return }
             traces = moved
             shapes = drawn
-            failed = false
+            fault = nil
         } catch {
             if Task.isCancelled { return }
-            failed = true
+            fault = R.world_failed
             if let last { (projection, year) = (last.wanted.projection, last.wanted.year) }
         }
     }
 
     private func run() {
         guard let atlas = shapes?.atlas, ready, !busy else { return }
+        let stations = picked, flags = flagged ? picked.map { flag($0) ?? "" } : [], morph = telling == .shape && picked.count > 1, journeying = grows
         busy = true
-        failed = false
-        let wish = WorldWish(projection: Int32(projection), look: Int32(look), picked: picked, left: part.left, top: part.top, part: part.size, morph: morph && picked.count > 1, flags: flagged ? picked.map { flag($0) ?? "" } : [])
-        Task {
-            let done = (try? await make(atlas, wish)) ?? false
+        fault = nil
+        if journeying { progress = 0 }
+        work = Task { @MainActor in
+            var files: MapFiles?
+            do {
+                var journey: JourneyWish?
+                if journeying {
+                    let made = try await WorldJourney.wish(stations: stations, projection: projection, satellite: satellite, titled: titled, width: size.width, height: size.height) { if progress != nil { progress = $0 } }
+                    journey = made.0
+                    files = made.1
+                }
+                let wish = WorldWish(projection: Int32(projection), look: Int32(look), picked: stations, left: part.left, top: part.top, part: part.size, morph: morph, flags: flags, journey: journey)
+                if try await make(atlas, wish) { close() } else { fault = R.world_failed }
+            } catch {
+                if !Task.isCancelled { fault = (error as? MapFault)?.text ?? R.world_failed }
+            }
+            files?.remove()
+            progress = nil
             busy = false
-            if done { close() } else { failed = true }
         }
     }
 }

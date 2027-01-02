@@ -5638,6 +5638,24 @@
     }
    }
   },
+  "landgrowth": {
+   "description": "Membuat wilayah di peta dunia tumbuh dari perbatasannya atau menyusut kembali. Progres berjalan dari wilayah lama ke wilayah baru.",
+   "name": "Pertumbuhan Wilayah",
+   "params": {
+    "after": {
+     "label": "Warna Sesudah"
+    },
+    "before": {
+     "label": "Warna Sebelum"
+    },
+    "progress": {
+     "label": "Progres"
+    },
+    "softness": {
+     "label": "Kelembutan"
+    }
+   }
+  },
   "lensblur": {
    "description": "Blur berputar yang menyisakan area tajam di sekitar pusat dan makin kuat ke arah tepi. Dengan Blur Zoom, blur justru melebar keluar dari pusat hingga melewati tepi lapisan.",
    "name": "Blur Lensa",

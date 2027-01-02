@@ -5638,6 +5638,24 @@
     }
    }
   },
+  "landgrowth": {
+   "description": "Fa crescere un territorio della mappa del mondo dal suo confine o lo fa ritirare verso di esso. Avanzamento va dal territorio precedente a quello successivo.",
+   "name": "Crescita del territorio",
+   "params": {
+    "after": {
+     "label": "Colore dopo"
+    },
+    "before": {
+     "label": "Colore prima"
+    },
+    "progress": {
+     "label": "Avanzamento"
+    },
+    "softness": {
+     "label": "Morbidezza"
+    }
+   }
+  },
   "lensblur": {
    "description": "Una sfocatura rotante che lascia nitida un'area intorno al centro e aumenta verso i bordi. Con Sfocatura su Zoom sfuma invece verso l'esterno dal centro, oltre i bordi del livello.",
    "name": "Sfocatura lente",

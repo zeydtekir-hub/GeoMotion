@@ -5638,6 +5638,24 @@
     }
    }
   },
+  "landgrowth": {
+   "description": "Lässt ein Gebiet auf der Weltkarte aus seiner Grenze herauswachsen oder dorthin zurückschrumpfen. Fortschritt führt vom früheren Gebiet zum späteren.",
+   "name": "Gebiet wächst",
+   "params": {
+    "after": {
+     "label": "Farbe danach"
+    },
+    "before": {
+     "label": "Farbe davor"
+    },
+    "progress": {
+     "label": "Fortschritt"
+    },
+    "softness": {
+     "label": "Weichheit"
+    }
+   }
+  },
   "lensblur": {
    "description": "Eine kreisende Unschärfe, die um die Mitte einen scharfen Bereich lässt und zum Rand hin zunimmt. Mit „Unschärfe: Zoom“ verwischt sie stattdessen von der Mitte nach außen, über die Ränder der Ebene hinaus.",
    "name": "Linsenunschärfe",

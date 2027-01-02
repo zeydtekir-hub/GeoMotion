@@ -1,0 +1,42 @@
+{
+ "id": "landgrowth",
+ "name": "Land Growth",
+ "category": "key",
+ "internal": true,
+ "description": "Lets a territory on the world map grow out of its border, or shrink back to it. Progress goes from the earlier territory to the later one.",
+ "params": [
+  {
+   "id": "progress",
+   "label": "Progress",
+   "type": "float",
+   "default": 1,
+   "min": 0,
+   "max": 1,
+   "step": 0.001,
+   "percent": true
+  },
+  {
+   "id": "before",
+   "label": "Color Before",
+   "type": "color",
+   "default": "#b794ff"
+  },
+  {
+   "id": "after",
+   "label": "Color After",
+   "type": "color",
+   "default": "#b794ff"
+  },
+  {
+   "id": "softness",
+   "label": "Softness",
+   "type": "float",
+   "default": 0.05,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float progress;\nlayout(color) uniform half4 before;\nlayout(color) uniform half4 after;\nuniform float softness;\nhalf4 main(float2 coord) {\n    half4 c = image.eval(coord);\n    float3 land = float3(unpremul(c).rgb);\n    float w = max(softness, 0.004);\n    float p = clamp(progress, 0.0, 1.0);\n    float grown = clamp((p * (1.0 + w) - land.b) / w, 0.0, 1.0);\n    half4 tint = mix(before, after, half(p));\n    float alpha = mix(land.r, land.g, grown) * float(c.a) * float(tint.a);\n    return half4(tint.rgb * half(alpha), half(alpha));\n}\n"
+}
