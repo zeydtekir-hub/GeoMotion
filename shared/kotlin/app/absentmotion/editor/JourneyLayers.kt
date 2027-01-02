@@ -108,7 +108,7 @@ internal class JourneyMaker(private val before: Scene, private val plan: Journey
         val picture = look.grunge ?: return
         val half = max(width, height) / 2f
         val made = layer("shape", names.grunge, mapOf("fillType" to "media", "fillImage" to picture.uri, "mediaFillMode" to "fill", "s" to ".rect", "clippingMask" to "true") + span,
-            listOf(place(width / 2f, height / 2f))).withProp("size", "vec2", half, half).withBlend("overlay")
+            listOf(place(width / 2f, height / 2f))).withProp("size", "vec2", half, half).withBlend("multiply")
         scene = scene.add(made, listOf(picture))
     }
 

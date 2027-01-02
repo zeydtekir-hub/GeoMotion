@@ -101,7 +101,7 @@ final class HistoryTests: XCTestCase {
         let files = try MapFiles.write(pictures, credit: MapCredit.picture(width: 1080, height: 1920))
         defer { files.remove() }
         let journey = JourneyWish(plan: plan, titled: true, today: 2027, maps: files.maps.map(\.path), credit: files.credit.path, grunge: true) { _ in }
-        try await show(journey, stations: stations, atlas: atlas, name: "grow-map", layers: 6 + pictures.count)
+        try await show(journey, stations: stations, atlas: atlas, name: "grow-map", layers: 8 + pictures.count)
     }
 
     private func show(_ journey: JourneyWish, stations: [WorldCountry], atlas: WorldAtlas, name: String, layers: Int) async throws {

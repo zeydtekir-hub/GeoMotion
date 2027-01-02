@@ -41,7 +41,7 @@ class LandJourneyTest {
         val made = JourneyMaker(scene, plan, JourneyTiming.of(turks.size, scene.fps, 0, emptyList()), List(turks.size - 1) { picture("growth$it") }, turks.map { null },
             JourneyLook(WorldLook.Violet, atlas(0), null, false, 2027, picture("grunge", 800, 800)), names).made().first
         val grunge = made.layers.single { it.node["label"] == "Grunge" }
-        assertEquals("overlay", grunge.node["blending"])
+        assertEquals("multiply", grunge.node["blending"])
         assertEquals("true", grunge.node["clippingMask"])
         assertEquals("Territory", made.layers[made.layers.indexOf(grunge) - 1].node["label"])
     }
