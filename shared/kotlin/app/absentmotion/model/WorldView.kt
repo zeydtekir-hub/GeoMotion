@@ -1,6 +1,7 @@
 package app.absentmotion.model
 
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -41,24 +42,57 @@ class PlaneArea(val left: Double, val top: Double, val width: Double, val height
 }
 
 private const val ISLANDS = 2.0
+private const val SIZEABLE = 0.05
+private const val NEARBY = 0.5
 
-internal fun WorldCountry.area(projection: WorldProjection): PlaneArea? {
-    val boxes = rings.map { ring ->
-        var west = Double.MAX_VALUE
-        var east = -Double.MAX_VALUE
-        var south = Double.MAX_VALUE
-        var north = -Double.MAX_VALUE
-        for (i in ring.marks.indices) {
-            val lon = ring.points[2 * i] / 10_000.0
-            val lat = ring.points[2 * i + 1] / 10_000.0
-            val x = projection.x(lon, lat)
-            val y = projection.y(lat)
-            west = min(west, x); east = max(east, x)
-            south = min(south, y); north = max(north, y)
+internal class LandPart(val west: Double, val north: Double, val east: Double, val south: Double, val size: Double) {
+    val spread get() = (east - west) * (south - north)
+
+    private fun apart(other: LandPart) = maxOf(other.west - east, west - other.east, other.north - south, north - other.south)
+
+    private fun joined(other: LandPart) = LandPart(min(west, other.west), min(north, other.north), max(east, other.east), max(south, other.south), size + other.size)
+
+    companion object {
+        fun of(points: FloatArray): LandPart = of(points.size / 2, { points[2 * it].toDouble() }, { points[2 * it + 1].toDouble() })
+
+        inline fun of(count: Int, x: (Int) -> Double, y: (Int) -> Double): LandPart {
+            var west = Double.MAX_VALUE
+            var east = -Double.MAX_VALUE
+            var north = Double.MAX_VALUE
+            var south = -Double.MAX_VALUE
+            var twice = 0.0
+            var beforeX = x(count - 1)
+            var beforeY = y(count - 1)
+            for (i in 0 until count) {
+                val nowX = x(i)
+                val nowY = y(i)
+                west = min(west, nowX); east = max(east, nowX)
+                north = min(north, nowY); south = max(south, nowY)
+                twice += beforeX * nowY - nowX * beforeY
+                beforeX = nowX
+                beforeY = nowY
+            }
+            return LandPart(west, north, east, south, abs(twice) / 2)
         }
-        PlaneArea(west, north, east - west, north - south)
-    }.sortedByDescending { it.width * it.height }
-    val mainland = boxes.firstOrNull() ?: return null
-    val limit = mainland.width * mainland.height * ISLANDS
-    return boxes.fold(mainland) { all, next -> all.joined(next).takeIf { it.width * it.height <= limit } ?: all }
+
+        fun together(parts: List<LandPart>): LandPart? {
+            val sorted = parts.sortedByDescending { it.size }
+            val mainland = sorted.firstOrNull() ?: return null
+            var all = mainland
+            var limit = mainland.spread * ISLANDS
+            for (next in sorted.drop(1)) {
+                val both = all.joined(next)
+                val near = next.size >= mainland.size * SIZEABLE && all.apart(next) <= max(all.east - all.west, all.south - all.north) * NEARBY
+                if (near) limit = max(limit, both.spread * ISLANDS)
+                if (near || both.spread <= limit) all = both
+            }
+            return all
+        }
+    }
 }
+
+internal fun WorldCountry.area(projection: WorldProjection): PlaneArea? = LandPart.together(rings.map { ring ->
+    fun lon(i: Int) = ring.points[2 * i] / 10_000.0
+    fun lat(i: Int) = ring.points[2 * i + 1] / 10_000.0
+    LandPart.of(ring.marks.size, { projection.x(lon(it), lat(it)) }, { -projection.y(lat(it)) })
+})?.let { PlaneArea(it.west, -it.north, it.east - it.west, it.south - it.north) }

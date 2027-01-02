@@ -8,6 +8,7 @@ import app.absentmotion.model.WorldAtlas
 import app.absentmotion.model.WorldCountry
 import app.absentmotion.model.WorldProjection
 import app.absentmotion.model.XmlNode
+import app.absentmotion.model.area
 import app.absentmotion.model.effects
 import app.absentmotion.model.keyframes
 import java.io.File
@@ -67,14 +68,46 @@ class LandJourneyTest {
         }
     }
 
-    @Test fun theChangesArriveOnTheBeat() {
-        val counted = JourneyTiming.of(3, 60, 30, emptyList())
-        assertEquals(listOf(120, 210), counted.arrivals)
-        assertEquals(300, counted.end)
-        assertEquals(89, counted.leaving(0))
-        val beats = JourneyTiming.of(4, 60, 0, listOf(500, 1000, 1500, 2000, 2500, 3000))
-        assertEquals(listOf(60, 120, 180), beats.arrivals)
-        assertEquals(240, beats.end)
+    @Test fun everyChangeIsFastestOnItsBeatAndRunsIntoTheNext() {
+        val beats = listOf(160, 490, 1144, 1798, 2452, 3106)
+        val music = JourneyTiming.of(4, 60, 0, beats)
+        for ((i, beat) in listOf(490, 1144, 1798).withIndex()) assertEquals(beat * 0.06, (music.leaving(i) + music.arrivals[i]) / 2.0, 1.0)
+        for (i in 1..2) assertEquals(1, music.leaving(i) - music.arrivals[i - 1])
+        assertTrue(music.end - music.arrivals.last() >= 90)
+        val fast = JourneyTiming.of(3, 60, 0, List(20) { it * 250 })
+        assertEquals(30.0, (fast.leaving(1) + fast.arrivals[1] - fast.leaving(0) - fast.arrivals[0]) / 2.0, 1.0)
+        val slow = JourneyTiming.of(3, 60, 30, emptyList())
+        assertEquals(54, slow.arrivals[1] - slow.arrivals[0])
+        val rare = JourneyTiming.of(3, 60, 0, listOf(2000, 4000, 6000))
+        assertEquals(54.0, (rare.arrivals[0] - rare.leaving(0)).toDouble(), 1.0)
+    }
+
+    @Test fun thePiecesOfAnEaseFollowTheWholeOne() {
+        val parts = EasePart(0.8, 0.0, 0.2, 1.0).parts(4)
+        assertEquals(1.0, parts.last().first, 1e-9)
+        assertEquals(0.5, parts[1].first, 1e-6)
+        assertEquals(1 - parts[2].first, parts[0].first, 1e-6)
+    }
+
+    @Test fun landOnBothSidesOfAStraitIsAllInView() {
+        val plan = JourneyPlan.of(turks.take(2), WorldProjection.Mercator, 1440, 1800, true)!!
+        val (x, _) = plan.middle(plan.views[0])
+        val rings = plan.outlines[0].rings
+        for (ring in rings.sortedByDescending { it.size }.take(2)) for (i in ring.indices step 2) assertTrue((ring[i] - 720 - x) * plan.zooms[0] in -720f..720f)
+        val france = land(0, "FR").area(WorldProjection.Mercator)!!
+        assertTrue(france.width < 0.4)
+    }
+
+    @Test fun theEmblemNeverSwells() {
+        val emblem = JourneyFlag(FlagPicture(picture("moon"), "Moon"), 0xFFE30A17.toInt())
+        val scene = made(turks, satellite = true, flags = turks.map { emblem })
+        val camera = scene.layers.single { it.kind == "nullobj" }
+        val moon = scene.layers.single { it.label == "Moon" }
+        val sizes = (0 until scene.frameAt(camera.endTime)).map { f ->
+            fun Layer.size() = at(scene.frameStart(f), scene.fps, drawn = true).scale[0]
+            camera.size() * moon.size() * moon.prop("size")!![0]
+        }
+        assertTrue("${sizes.min()} ${sizes.max()}", sizes.max() <= maxOf(sizes.first(), sizes.last(), 0.19f * 1080 * 1.16f) * 1.1f)
     }
 
     @Test fun theTerritoryHasNoGapBetweenItsStates() {

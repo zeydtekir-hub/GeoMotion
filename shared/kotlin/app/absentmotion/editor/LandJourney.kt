@@ -107,25 +107,31 @@ class JourneyPlan internal constructor(
     }
 }
 
-class JourneyTiming(val start: Int, val arrivals: List<Int>, val end: Int, private val move: Int) {
-    fun leaving(i: Int): Int = (arrivals[i] - move).coerceAtLeast((if (i == 0) start else arrivals[i - 1]) + 1)
+class JourneyTiming(val start: Int, private val departures: List<Int>, val arrivals: List<Int>, val end: Int) {
+    fun leaving(i: Int): Int = departures[i]
 
     companion object {
-        private const val HOLD_MS = 1500
-        private const val CLOSEST_MS = 1000
-        private const val MOVE_MS = 520
+        private const val COUNTED_MS = 900
+        private const val CLOSEST_MS = 480
+        private const val LONGEST_MOVE_MS = 900
+        private const val FIRST_LOOK_MS = 300
+        private const val LAST_LOOK_MS = 1500
 
         fun of(stations: Int, fps: Int, start: Int, beats: List<Int>): JourneyTiming {
             fun frames(ms: Int) = (ms * fps / 1000.0).roundToInt().coerceAtLeast(1)
             val found = ArrayList<Int>()
-            var last = start
-            for (beat in beats.map { (it * fps / 1000.0).roundToInt() }) if (beat - last >= frames(CLOSEST_MS)) {
-                found += beat
-                last = beat
-            }
-            val gap = found.zipWithNext { a, b -> b - a }.sorted().let { it.getOrNull(it.size / 2) } ?: frames(HOLD_MS)
+            for (beat in beats.map { (it * fps / 1000.0).roundToInt() }.sorted()) if (beat - start >= frames(FIRST_LOOK_MS) && found.lastOrNull()?.let { beat - it < frames(CLOSEST_MS) } != true) found += beat
+            val gap = found.zipWithNext { a, b -> b - a }.sorted().let { it.getOrNull(it.size / 2) } ?: frames(COUNTED_MS)
             while (found.size < stations) found += (found.lastOrNull() ?: start) + gap
-            return JourneyTiming(start, found.take(stations - 1), found[stations - 1], frames(MOVE_MS))
+            val reach = frames(LONGEST_MOVE_MS) / 2
+            val departures = ArrayList<Int>()
+            val arrivals = ArrayList<Int>()
+            for (i in 0 until stations - 1) {
+                val before = arrivals.lastOrNull() ?: maxOf(start, found[i] - gap / 2)
+                departures += maxOf(before, found[i] - reach, start) + 1
+                arrivals += minOf((found[i] + found[i + 1]) / 2, found[i] + reach)
+            }
+            return JourneyTiming(start, departures, arrivals, maxOf(found[stations - 1], (arrivals.lastOrNull() ?: start) + frames(LAST_LOOK_MS)))
         }
     }
 }

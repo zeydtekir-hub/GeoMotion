@@ -2,6 +2,7 @@ package app.absentmotion.editor
 
 import app.absentmotion.model.HoldEasing
 import app.absentmotion.model.Keyframe
+import app.absentmotion.model.LandPart
 import app.absentmotion.model.Layer
 import app.absentmotion.model.MediaDeclaration
 import app.absentmotion.model.PropRef
@@ -15,7 +16,6 @@ import app.absentmotion.model.withKeyframes
 import kotlin.math.abs
 
 private const val FLAG = "flag"
-private const val ISLANDS_REACH = 2f
 private const val MARGIN = 1.02f
 
 class FlagPicture(val media: MediaDeclaration, val label: String)
@@ -28,18 +28,9 @@ internal class FlagBox(val x: Float, val y: Float, val halfWidth: Float, val hal
 }
 
 internal fun flagBox(rings: List<FloatArray>): FlagBox? {
-    fun FloatArray.box() = floatArrayOf(
-        indices.step(2).minOf { this[it] }, indices.step(2).minOf { this[it + 1] },
-        indices.step(2).maxOf { this[it] }, indices.step(2).maxOf { this[it + 1] },
-    )
-    fun FloatArray.area() = (this[2] - this[0]) * (this[3] - this[1])
-    val boxes = rings.filter { it.size >= 6 }.map { it.box() }.sortedByDescending { it.area() }
-    val mainland = boxes.firstOrNull() ?: return null
-    val limit = mainland.area() * ISLANDS_REACH
-    val box = boxes.fold(mainland) { all, next ->
-        floatArrayOf(minOf(all[0], next[0]), minOf(all[1], next[1]), maxOf(all[2], next[2]), maxOf(all[3], next[3])).takeIf { it.area() <= limit } ?: all
-    }
-    return FlagBox((box[0] + box[2]) / 2, (box[1] + box[3]) / 2, maxOf((box[2] - box[0]) / 2 * MARGIN, 1f), maxOf((box[3] - box[1]) / 2 * MARGIN, 1f))
+    val box = LandPart.together(rings.filter { it.size >= 6 }.map(LandPart::of)) ?: return null
+    fun half(from: Double, to: Double) = maxOf(((to - from) / 2).toFloat() * MARGIN, 1f)
+    return FlagBox(((box.west + box.east) / 2).toFloat(), ((box.north + box.south) / 2).toFloat(), half(box.west, box.east), half(box.north, box.south))
 }
 
 val Layer.flaggedLayer: Long? get() = node["parent"]?.toLongOrNull()?.takeIf { node[FLAG] == "true" }

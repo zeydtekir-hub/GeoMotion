@@ -13,6 +13,7 @@ import app.absentmotion.model.formatFloats
 import app.absentmotion.model.withContent
 import app.absentmotion.model.withKeyframes
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
 
@@ -25,13 +26,17 @@ class JourneyNames(val camera: String, val land: String, val map: String, val de
 class JourneyLook(val look: WorldLook, val atlas: WorldAtlas, val maps: JourneyMaps?, val titled: Boolean, val today: Int)
 
 private val PAINTS = listOf(null, 0xFFE5484D.toInt(), 0xFF2F9E8F.toInt(), 0xFFE0A526.toInt(), 0xFF3E7BFA.toInt(), 0xFFC2569B.toInt())
-private const val GLIDE = "cubicBezier 0.45 0.0 0.2 1.0"
+private val SNAP = EasePart(0.8, 0.0, 0.2, 1.0)
+private val GLIDE = SNAP.written
 private const val EMBLEM = 0.52f
 private const val SMALLEST_EMBLEM = 0.16f
 private const val LARGEST_EMBLEM = 0.38f
 private const val TITLE_SIZE = 0.1f
 private const val TITLE_LETTERS = 12.5f
-private const val YEAR_SIZE = 0.085f
+private const val YEAR_SIZE = 0.065f
+private const val YEAR_BELOW = 0.1f
+private const val CALM_ZOOM = 1.2f
+private const val CALM_STEPS = 4
 private const val TEXT_UNIT = 1 / 3f
 
 private fun number(value: Float) = formatFloats(floatArrayOf(value))
@@ -187,6 +192,7 @@ internal class JourneyMaker(private val before: Scene, private val plan: Journey
             .shownFor(run.first, run.last, from, until)
         val along = (if (flag.ground == null) run else maxOf(run.first - 1, 0)..minOf(run.last + 1, last)).associateWith { flagBoxAt(it, flag, ratio) }
         if (along.size < 2) return made
+        if (flag.ground != null) return made.calm(run, along, first, until)
         fun keys(value: (FlagBox) -> FloatArray): List<Keyframe> = along.keys.flatMap { i ->
             val written = formatFloats(value(along.getValue(i)))
             val arriving = if (i < run.first) null else Keyframe(made.at(minOf(arrives(i), until - 1)), written, if (i == along.keys.first()) null else GLIDE)
@@ -195,6 +201,36 @@ internal class JourneyMaker(private val before: Scene, private val plan: Journey
         }
         return made.withElement(PropRef.Location, XmlNode("location").withKeyframes(keys { floatArrayOf(it.x - width / 2f, it.y - height / 2f, 0f) }))
             .withElement(PropRef.Scale, XmlNode("scale").withKeyframes(keys { floatArrayOf(it.halfWidth / first.halfWidth, it.halfWidth / first.halfWidth) }))
+    }
+
+    private fun Layer.calm(run: IntRange, along: Map<Int, FlagBox>, first: FlagBox, until: Int): Layer {
+        val places = ArrayList<Keyframe>()
+        val sizes = ArrayList<Keyframe>()
+        fun put(time: Float, box: FlagBox, easing: String?) {
+            if (places.lastOrNull()?.let { it.t >= time } == true) return
+            places += Keyframe(time, formatFloats(floatArrayOf(box.x - width / 2f, box.y - height / 2f, 0f)), easing)
+            sizes += Keyframe(time, formatFloats(floatArrayOf(box.halfWidth / first.halfWidth, box.halfWidth / first.halfWidth)), easing)
+        }
+        val stops = along.keys.toList()
+        if (stops.first() == run.first) put(at(arrives(run.first)), along.getValue(run.first), null)
+        for ((a, b) in stops.zipWithNext()) {
+            val from = at(leaves(a))
+            val goal = at(minOf(arrives(b), until - 1))
+            put(from, along.getValue(a), null)
+            val steps = if (max(plan.zooms[a], plan.zooms[b]) / min(plan.zooms[a], plan.zooms[b]) > CALM_ZOOM) CALM_STEPS else 1
+            SNAP.parts(steps).forEachIndexed { i, (time, easing) -> put(from + (goal - from) * time.toFloat(), between(a, b, along, (i + 1f) / steps), easing) }
+        }
+        return withElement(PropRef.Location, XmlNode("location").withKeyframes(places)).withElement(PropRef.Scale, XmlNode("scale").withKeyframes(sizes))
+    }
+
+    private fun between(a: Int, b: Int, along: Map<Int, FlagBox>, share: Float): FlagBox {
+        val from = along.getValue(a)
+        val goal = along.getValue(b)
+        fun mixed(x: Float, y: Float) = x + (y - x) * share
+        val zoom = mixed(plan.zooms[a], plan.zooms[b])
+        fun level(x: Float, y: Float) = mixed(x * plan.zooms[a], y * plan.zooms[b]) / zoom
+        return FlagBox(level(from.x - width / 2f, goal.x - width / 2f) + width / 2f, level(from.y - height / 2f, goal.y - height / 2f) + height / 2f,
+            level(from.halfWidth, goal.halfWidth), level(from.halfHeight, goal.halfHeight))
     }
 
     private fun text(label: String, content: String, size: Float, y: Float, weight: Int, span: Map<String, String>) =
@@ -227,7 +263,7 @@ internal class JourneyMaker(private val before: Scene, private val plan: Journey
         for (run in runs(plan.stations.indices) { a, b -> (years[a] < 0) == (years[b] < 0) }) {
             val begun = abs(years[run.first])
             val written = names.writtenYear(years[run.first])
-            val base = put(run, names.year, written, YEAR_SIZE, if (upright) 0.178f else 0.19f)
+            val base = put(run, names.year, written, YEAR_SIZE, (if (upright) 0.13f else 0.1f) + YEAR_BELOW * min(width, height) / height)
             val keys = run.flatMap { i ->
                 val count = number((abs(years[i]) - begun).toFloat())
                 listOfNotNull(Keyframe(base.at(arrives(i)), count, if (i == run.first) null else GLIDE), if (i < run.last) Keyframe(base.at(leaves(i)), count) else null)
