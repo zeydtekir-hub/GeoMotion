@@ -76,7 +76,7 @@ final class HistoryTests: XCTestCase {
         let (_, first) = try await empire(1500), (_, second) = try await empire(1700), (atlas, last) = try await empire(1914)
         let stations = [first, second, last]
         var seen: [Double] = []
-        let (journey, none) = try await WorldJourney.wish(stations: stations, projection: 0, satellite: false, titled: true, width: 1080, height: 1920) { seen.append($0) }
+        let (journey, none) = try await WorldJourney.wish(stations: stations, projection: 0, satellite: false, titled: true, grunge: false, width: 1080, height: 1920) { seen.append($0) }
         XCTAssertNil(none)
         try await show(journey, stations: stations, atlas: atlas, name: "grow", layers: 7)
         XCTAssertEqual(try XCTUnwrap(seen.last), 1, accuracy: 0.001)
