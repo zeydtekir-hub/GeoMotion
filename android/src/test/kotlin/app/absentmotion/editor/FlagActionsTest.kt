@@ -12,6 +12,7 @@ import app.absentmotion.model.WorldProjection
 import app.absentmotion.model.XmlNode
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -136,7 +137,7 @@ class FlagActionsTest {
         for (flag in flags.all) assertTrue(flag.key, File(folder, "flags/${flag.key}.png").length() > 100)
         val known = File(folder, "history").listFiles { f -> f.extension == "tsv" }!!.flatMap { f -> f.readLines().map { it.split('\t')[3] } }.toSet()
         for (row in File(folder, "flags/rules.tsv").readLines().filter { it.isNotEmpty() }.map { it.split('\t') }) {
-            assertNotNull(row.toString(), flags[row[3]])
+            if (row[3] != "none") assertNotNull(row.toString(), flags[row[3]])
             assertTrue(row.toString(), row[0] in known && row[1].toInt() <= row[2].toInt())
         }
         fun at(year: Int, name: String): String? = atlas(year).countries.first { it.name("en") == name }.let(flags::of)?.key
@@ -146,6 +147,10 @@ class FlagActionsTest {
         assertEquals("ussr", at(1945, "USSR"))
         assertEquals("fr", at(1914, "France"))
         assertNull(at(1938, "Germany"))
-        for (year in listOf(1700, 1815, 1900, 1914, 1938, 1960)) atlas(year).countries.filter(WorldCountry::named).let { all -> println("$year: ${all.count { flags.of(it) != null }} of ${all.size} have a flag") }
+        assertNull(at(1914, "Antarctica"))
+        assertNotEquals(WorldFlags.UNKNOWN, at(100, "Roman Empire"))
+        assertEquals(WorldFlags.UNKNOWN, at(-123000, atlas(-123000).countries.first { it.named && it.name("en") != "Antarctica" }.name("en")))
+        assertNull(atlas(1914).countries.firstOrNull { !it.named }?.let(flags::of))
+        for (year in listOf(1700, 1815, 1900, 1914, 1938, 1960)) atlas(year).countries.filter(WorldCountry::named).let { all -> println("$year: ${all.count { flags.of(it)?.key.let { key -> key != null && key != WorldFlags.UNKNOWN } }} of ${all.size} have a flag") }
     }
 }

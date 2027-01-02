@@ -4,11 +4,14 @@ import subprocess
 import sys
 import tempfile
 from collections import defaultdict
+from multiprocessing import Pool
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 GEO = ROOT / 'shared/assets/geo'
 OUT = GEO / 'flags'
+HERE = Path(__file__).resolve().parent
+FOUND = json.loads((HERE / 'history_flags.json').read_text())
 WIDTH, HEIGHT = 1200, 900
 LAST = 2012
 
@@ -120,7 +123,14 @@ def free_state():
     return stripes + canton
 
 
+def unknown():
+    return rect(0, 0, 4, 3, '#929292') + ('<g transform="translate(2 1.5) scale(.001557) translate(-966 -979)" fill="#fff"><path d="M600 492C662 380 752 324 934 324C1168 324 1332 490 1332 640'
+                                           'C1332 782 1310 838 1204 930C1166 962 1140 980 1110 1004C1054 1054 1068 1090 1072 1168L770 1169C766 1140 768 1122 768 1096C770 948 838 880 988 776'
+                                           'C1020 752 1039 728 1039 696C1036 628 984 599 918 599C824 600 750 654 714 729Z"/><ellipse cx="922" cy="1458" rx="188" ry="176"/></g>')
+
+
 DRAWN = {
+    'unknown': (unknown, 'Unbekannt', 'Unknown', 'Bilinmiyor', 'غير معروف'),
     'ottoman': (ottoman, 'Osmanisches Reich', 'Ottoman Empire', 'Osmanlı İmparatorluğu', 'الدولة العثمانية'),
     'german-empire': (lambda: rows('#000', '#fff', '#dd0000'), 'Deutsches Kaiserreich', 'German Empire', 'Alman İmparatorluğu', 'الإمبراطورية الألمانية'),
     'habsburg': (lambda: rows('#000', '#fcd116'), 'Habsburger Schwarz-Gelb', 'Habsburg black and yellow', 'Habsburg siyah-sarı', 'هابسبورغ'),
@@ -280,6 +290,10 @@ def flag(name, year, codes, ruler=''):
     return flag(ruler, year, codes) if ruler and ruler != name and year < 1994 else None
 
 
+def researched(name, year, first=False):
+    return next((rule['key'] for rule in FOUND['rules'] if rule['name'] == name and rule['from'] <= year <= rule['to'] and rule.get('first', False) >= first), None)
+
+
 def render(jobs):
     script = '''
 const { chromium } = require('playwright'); const fs = require('fs');
@@ -288,7 +302,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   const browser = await chromium.launch();
   const next = async () => { const page = await browser.newPage({ viewport: { width: %d, height: %d } });
     for (let job; (job = jobs.pop());) {
-      const data = 'data:image/svg+xml;base64,' + fs.readFileSync(job[0]).toString('base64');
+      const data = 'data:image/' + (job[0].endsWith('.svg') ? 'svg+xml' : 'png') + ';base64,' + fs.readFileSync(job[0]).toString('base64');
       await page.setContent('<style>*{margin:0}img{width:100vw;height:100vh;display:block}</style><img src="' + data + '">');
       const ratio = await page.evaluate(async () => { const image = document.images[0]; await image.decode(); return image.naturalHeight / image.naturalWidth; });
       await page.setViewportSize({ width: %d, height: job[2] ? Math.round(%d * ratio) : %d });
@@ -322,33 +336,39 @@ def emblem(image, plain):
 WHOLE = {'kz', 'lk', 'mv'}
 
 
-def emblems():
+def cut_out(picture):
     from PIL import Image
-    folder, listed = OUT / 'emblems', []
+    image = Image.open(picture).convert('RGB')
+    plain = ground(image)
+    if not plain or picture.stem in WHOLE:
+        return ''
+    cut = emblem(image, plain)
+    box = cut.getchannel('A').point(lambda a: 255 if a > 40 else 0).getbbox()
+    if box and ((box[3] - box[1]) / image.height > 0.95 or (box[2] - box[0]) / image.width > 0.9 and (box[3] - box[1]) / image.height >= 0.9):
+        return ''
+    size = (0, 0)
+    if box:
+        cut = cut.crop((max(box[0] - 2, 0), max(box[1] - 2, 0), min(box[2] + 2, image.width), min(box[3] + 2, image.height)))
+        cut.thumbnail((640, 640), Image.Resampling.LANCZOS)
+        cut.quantize(255, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(OUT / 'emblems' / picture.name, optimize=True)
+        size = cut.size
+    return f'{picture.stem}\t#%02x%02x%02x\t{size[0]}\t{size[1]}\n' % plain
+
+
+def emblems(pool):
+    folder = OUT / 'emblems'
     folder.mkdir(exist_ok=True)
     for old in folder.glob('*.png'):
         old.unlink()
-    for picture in sorted(OUT.glob('*.png')):
-        image = Image.open(picture).convert('RGB')
-        plain = ground(image)
-        if not plain or picture.stem in WHOLE:
-            continue
-        cut = emblem(image, plain)
-        box = cut.getchannel('A').point(lambda a: 255 if a > 40 else 0).getbbox()
-        if box and ((box[3] - box[1]) / image.height > 0.95 or (box[2] - box[0]) / image.width > 0.9 and (box[3] - box[1]) / image.height >= 0.9):
-            continue
-        size = (0, 0)
-        if box:
-            cut = cut.crop((max(box[0] - 2, 0), max(box[1] - 2, 0), min(box[2] + 2, image.width), min(box[3] + 2, image.height)))
-            cut.thumbnail((640, 640), Image.Resampling.LANCZOS)
-            cut.quantize(255, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(folder / picture.name, optimize=True)
-            size = cut.size
-        listed.append(f'{picture.stem}\t#%02x%02x%02x\t{size[0]}\t{size[1]}\n' % plain)
-    (OUT / 'grounds.tsv').write_text(''.join(listed))
+    (OUT / 'grounds.tsv').write_text(''.join(pool.map(cut_out, sorted(OUT.glob('*.png')), 4)))
+
+
+def packed(picture):
+    from PIL import Image
+    Image.open(picture).convert('RGB').quantize(128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(OUT / Path(picture).name, optimize=True)
 
 
 def main(package, commons):
-    from PIL import Image
     codes, listed = {}, []
     shapes = Path(package) / 'flags/4x3'
     OUT.mkdir(exist_ok=True)
@@ -369,15 +389,19 @@ def main(package, commons):
         for key, names in COMMONS.items():
             listed.append([key, *names])
             jobs.append([f'{commons}/{key}.svg', f'{folder}/{key}.png', True])
+        for found in FOUND['flags']:
+            key = found['key']
+            listed.append([key, *(found[t] for t in ('de', 'en', 'tr', 'ar'))])
+            own = HERE / 'flags' / f'{key}.svg'
+            jobs.append([str(own if own.exists() else next(Path(commons).glob(f'{key}.*'))), f'{folder}/{key}.png', not own.exists()])
         for key, (draw, *names) in DRAWN.items():
             (Path(folder) / f'{key}.svg').write_text(svg(draw()))
             listed.append([key, *names])
             jobs.append([f'{folder}/{key}.svg', f'{folder}/{key}.png'])
         render(jobs)
-        for picture in (job[1] for job in jobs):
-            image = Image.open(picture).convert('RGB').quantize(128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-            image.save(OUT / Path(picture).name, optimize=True)
-    emblems()
+        with Pool() as pool:
+            pool.map(packed, [job[1] for job in jobs], 4)
+            emblems(pool)
     (OUT / 'list.tsv').write_text(''.join('\t'.join(row) + '\n' for row in listed))
     found = defaultdict(dict)
     years = sorted(int(f.stem) for f in (GEO / 'history').glob('*.tsv'))
@@ -385,10 +409,10 @@ def main(package, commons):
         for line in (GEO / f'history/{year}.tsv').read_text().splitlines():
             cells = line.split('\t')
             rulers = cells[1].split('|')
-            key = cells[3] and year not in found[cells[3]] and flag(cells[3], year, codes, rulers[1] if len(rulers) > 1 else '')
+            key = cells[3] and year not in found[cells[3]] and (researched(cells[3], year, True) or flag(cells[3], year, codes, rulers[1] if len(rulers) > 1 else '') or researched(cells[3], year))
             if key:
                 found[cells[3]][year] = key
-    keys, out = {row[0] for row in listed}, []
+    keys, out = {row[0] for row in listed} | {'none'}, []
     for name, known in sorted(found.items()):
         spans = []
         for year in years:

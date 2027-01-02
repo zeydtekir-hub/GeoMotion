@@ -69,6 +69,8 @@ Icon (`ios/icon.py`), Webtexturen und Paketbilder sind selbst erzeugt. Keine neu
 
 Die historischen Flaggen in `shared/assets/geo/flags` sind selbst gezeichnet (`tools/build_flags.py`, dort `DRAWN`; teils vereinfacht ohne Wappen) oder gemeinfreie Dateien von Wikimedia Commons (dort `COMMONS`), in PNG umgewandelt. Erzeugt mit `python3 tools/build_flags.py <flag-icons> <Ordner mit den Dateien von Commons als Schlüssel.svg>` (braucht Playwright und Pillow, nur beim Erzeugen). Die Wappen in `emblems` und die Grundfarben in `grounds.tsv` sind aus diesen Flaggen ausgeschnitten; es gilt jeweils die Lizenz der Flagge.
 
+Seit 0.13.0 kommen die in `tools/history_flags.json` aufgeführten Flaggen dazu: Dort steht je Flagge die Quelle, die Lizenz und eine kurze Begründung. `own` heißt selbst gezeichnet (`tools/flags`), die übrigen sind auf Wikimedia Commons als gemeinfrei oder CC0 gekennzeichnet und stehen mit in der Tabelle.
+
 | Flagge | Datei auf commons.wikimedia.org | Lizenz laut Commons |
 |---|---|---|
 | `austria-hungary` | Ensign of Austro-Hungarian civil fleet (1869-1918).svg | Public domain |
@@ -101,6 +103,20 @@ Die historischen Flaggen in `shared/assets/geo/flags` sind selbst gezeichnet (`t
 | `maratha` | Flag of the Maratha Empire.svg | Public domain |
 | `morocco-1666` | Flag of Morocco (1666–1915).svg | Public domain |
 | `muscat` | Flag of Muscat.svg | Public domain |
+| `afghanistan-1992` | Flag of Afghanistan (1992–2001).svg | Public domain |
+| `hong-kong-1959` | Flag of Hong Kong (1959–1997).svg | Public domain |
+| `iraq-1991` | Flag of Iraq (1991–2004).svg | Public domain |
+| `joseon-king` | Flag of the king of Joseon.svg | Public domain |
+| `mexico-1823` | Flag of Mexico (1823-1864, 1867-1893).svg | Public domain |
+| `mexico-1893` | Flag of Mexico (1893-1916).svg | Public domain |
+| `oman-1970` | Flag of Oman (1970–1995).svg | Public domain |
+| `portugal-1495` | Flag of Portugal (1495).svg | Public domain |
+| `portugal-1578` | Flag of Portugal (1578).svg | Public domain |
+| `portugal-1707` | Flag of Portugal (1707).svg | Public domain |
+| `qatar-1936` | Flag of Qatar (1936–1949).svg | Public domain |
+| `toyotomi` | Goshichi no kiri.svg | Public domain |
+| `yemen-1927` | Flag of the Mutawakkilite Kingdom of Yemen.svg | Public domain |
+| `mexico-1934` | Flag of Mexico (1934-1968).svg | Public domain |
 
 Historische Karten erzeugt mit `python3 -I tools/build_history.py <historical-basemaps> <i18n-iso-countries>` (braucht `shapely`, nur beim Erzeugen). Die Daten stehen unter GPL-3.0, der Lizenztext liegt in `shared/assets/licenses.txt`. Wer die App weitergibt, muss den Quelltext mit anbieten; das öffentliche Repo erfüllt das. Mit den Regeln des App Store verträgt sich die GPL nicht.
 

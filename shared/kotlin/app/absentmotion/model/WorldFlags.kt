@@ -16,9 +16,11 @@ class WorldFlags(list: String, rules: String) {
 
     fun of(country: WorldCountry): WorldFlag? =
         if (country.year == 0) byKey[country.code.lowercase()]
-        else times[country.name("en")]?.firstOrNull { country.year in it.from..it.to }?.let { byKey[it.key] }
+        else if (!country.named) null
+        else times[country.name("en")].let { known -> byKey[known?.firstOrNull { country.year in it.from..it.to }?.key ?: UNKNOWN] }
 
-    private companion object {
-        fun String.rows() = lines().filter { it.isNotEmpty() }.map { it.split('\t') }
+    companion object {
+        const val UNKNOWN = "unknown"
+        private fun String.rows() = lines().filter { it.isNotEmpty() }.map { it.split('\t') }
     }
 }
