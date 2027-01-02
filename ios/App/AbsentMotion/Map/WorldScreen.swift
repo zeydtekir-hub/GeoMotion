@@ -136,6 +136,7 @@ struct WorldChooser<Extra: View, Below: View>: View {
     @AppStorage("world.telling") private var telling = WorldTelling.grow
     @AppStorage("world.satellite") private var satellite = false
     @AppStorage("world.titled") private var titled = true
+    @AppStorage("world.grunge") private var grunge = false
     @State private var connecting = false
     @State private var progress: Double?
     @State private var work: Task<Void, Never>?
@@ -169,7 +170,7 @@ struct WorldChooser<Extra: View, Below: View>: View {
                 if picked.isEmpty { label(tr(year == 0 ? R.world_hint : R.world_hint_history), 13, Am.OnDarkDim).multilineTextAlignment(.center).lineLimit(3).frame(minHeight: 34) } else { chosen }
                 if !picked.isEmpty { waving }
                 if picked.count > 1 {
-                    WorldTellingRow(telling: telling, satellite: satellite, titled: titled, tell: { telling = $0; fault = nil }, turnSatellite: turnSatellite, turnTitle: { titled.toggle() }).disabled(busy)
+                    WorldTellingRow(telling: telling, satellite: satellite, titled: titled, grunge: grunge, tell: { telling = $0; fault = nil }, turnSatellite: turnSatellite, turnTitle: { titled.toggle() }, turnGrunge: { grunge.toggle() }).disabled(busy)
                 }
                 if !grows || !satellite { styles.disabled(busy) }
                 extra().disabled(busy)
@@ -356,7 +357,7 @@ struct WorldChooser<Extra: View, Below: View>: View {
             do {
                 var journey: JourneyWish?
                 if journeying {
-                    let made = try await WorldJourney.wish(stations: stations, projection: projection, satellite: satellite, titled: titled, width: size.width, height: size.height) { if progress != nil { progress = $0 } }
+                    let made = try await WorldJourney.wish(stations: stations, projection: projection, satellite: satellite, titled: titled, grunge: grunge, width: size.width, height: size.height) { if progress != nil { progress = $0 } }
                     journey = made.0
                     files = made.1
                 }

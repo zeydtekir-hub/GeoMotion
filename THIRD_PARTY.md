@@ -71,6 +71,8 @@ Die historischen Flaggen in `shared/assets/geo/flags` sind selbst gezeichnet (`t
 
 Seit 0.13.0 kommen die in `tools/history_flags.json` aufgeführten Flaggen dazu: Dort steht je Flagge die Quelle, die Lizenz und eine kurze Begründung. `own` heißt selbst gezeichnet (`tools/flags`), die übrigen sind auf Wikimedia Commons als gemeinfrei oder CC0 gekennzeichnet und stehen mit in der Tabelle.
 
+Die Grunge-Struktur `shared/assets/geo/grunge.jpg` (seit 0.14.0) hat der Auftraggeber des Projekts geliefert.
+
 | Flagge | Datei auf commons.wikimedia.org | Lizenz laut Commons |
 |---|---|---|
 | `austria-hungary` | Ensign of Austro-Hungarian civil fleet (1869-1918).svg | Public domain |

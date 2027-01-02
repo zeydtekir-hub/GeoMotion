@@ -17,9 +17,11 @@ struct WorldTellingRow: View {
     let telling: WorldTelling
     let satellite: Bool
     let titled: Bool
+    let grunge: Bool
     let tell: (WorldTelling) -> Void
     let turnSatellite: () -> Void
     let turnTitle: () -> Void
+    let turnGrunge: () -> Void
 
     var body: some View {
         WorldChips(items: WorldTelling.allCases, active: telling, name: { tr($0.name) }, pick: tell)
@@ -27,6 +29,7 @@ struct WorldTellingRow: View {
             HStack(spacing: 6) {
                 WorldChip(name: tr(R.world_satellite), on: satellite, pick: turnSatellite)
                 WorldChip(name: tr(R.world_heading), on: titled, pick: turnTitle)
+                WorldChip(name: tr(R.world_grunge), on: grunge, pick: turnGrunge)
                 Spacer(minLength: 0)
             }
             label(tr(R.world_grow_hint), 12, Am.OnDarkDim).lineLimit(3).minimumScaleFactor(0.8).multilineTextAlignment(.center)
@@ -58,11 +61,11 @@ enum WorldJourney {
     private static let loading = 0.6
 
     @MainActor
-    static func wish(stations: [WorldCountry], projection: Int, satellite: Bool, titled: Bool, width: Int, height: Int, progress: @escaping @MainActor (Double) -> Void) async throws -> (JourneyWish, MapFiles?) {
+    static func wish(stations: [WorldCountry], projection: Int, satellite: Bool, titled: Bool, grunge: Bool, width: Int, height: Int, progress: @escaping @MainActor (Double) -> Void) async throws -> (JourneyWish, MapFiles?) {
         guard let plan = try await JourneyHost.shared.plan(stations: stations, projection: Int32(projection), satellite: satellite, width: Int32(width), height: Int32(height), titled: titled) else { throw MapFault.network }
         var files: MapFiles?
         if satellite { files = try await maps(plan, width: width, height: height) { progress($0 * loading) } }
-        let wish = JourneyWish(plan: plan, titled: titled, today: Int32(Calendar(identifier: .gregorian).component(.year, from: Date())), maps: files?.maps.map(\.path) ?? [], credit: files?.credit.path ?? "") { done in
+        let wish = JourneyWish(plan: plan, titled: titled, today: Int32(Calendar(identifier: .gregorian).component(.year, from: Date())), maps: files?.maps.map(\.path) ?? [], credit: files?.credit.path ?? "", grunge: grunge) { done in
             let share = done.doubleValue
             Task { @MainActor in progress(satellite ? loading + (1 - loading) * share : share) }
         }

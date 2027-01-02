@@ -10,6 +10,7 @@ import app.absentmotion.model.WorldCountry
 import app.absentmotion.model.XmlNode
 import app.absentmotion.model.formatColor
 import app.absentmotion.model.formatFloats
+import app.absentmotion.model.withBlend
 import app.absentmotion.model.withContent
 import app.absentmotion.model.withKeyframes
 import kotlin.math.abs
@@ -21,9 +22,9 @@ class JourneyFlag(val picture: FlagPicture?, val ground: Int?)
 
 class JourneyMaps(val pictures: List<MediaDeclaration>, val credit: MediaDeclaration)
 
-class JourneyNames(val camera: String, val land: String, val map: String, val detail: String, val credit: String, val year: String, val world: WorldNames, val title: (WorldCountry) -> String, val writtenYear: (Int) -> String)
+class JourneyNames(val camera: String, val land: String, val map: String, val detail: String, val credit: String, val year: String, val grunge: String, val world: WorldNames, val title: (WorldCountry) -> String, val writtenYear: (Int) -> String)
 
-class JourneyLook(val look: WorldLook, val atlas: WorldAtlas, val maps: JourneyMaps?, val titled: Boolean, val today: Int)
+class JourneyLook(val look: WorldLook, val atlas: WorldAtlas, val maps: JourneyMaps?, val titled: Boolean, val today: Int, val grunge: MediaDeclaration? = null)
 
 private val PAINTS = listOf(null, 0xFFE5484D.toInt(), 0xFF2F9E8F.toInt(), 0xFFE0A526.toInt(), 0xFF3E7BFA.toInt(), 0xFFC2569B.toInt())
 private val SNAP = EasePart(0.8, 0.0, 0.2, 1.0)
@@ -90,10 +91,25 @@ internal class JourneyMaker(private val before: Scene, private val plan: Journey
         val land = territory(camera.id)
         scene = scene.add(land, growths)
         val shown = runs(plan.stations.indices) { a, b -> flags[a]?.picture?.media?.uri == flags[b]?.picture?.media?.uri }.mapNotNull { run -> flags[run.first]?.takeIf { it.picture != null }?.let { run to it } }
-        for ((run, flag) in shown.sortedBy { it.second.ground != null }) scene = scene.add(flagLayer(run, flag, flag.picture!!, land.id), listOf(flag.picture.media))
+        val (emblems, filled) = shown.partition { it.second.ground != null }
+        for ((run, flag) in filled) scene = scene.add(flagLayer(run, flag, flag.picture!!, land.id), listOf(flag.picture.media))
+        grunge(times)
+        for ((run, flag) in emblems) {
+            val emblem = flagLayer(run, flag, flag.picture!!, land.id)
+            scene = scene.add(emblem, listOf(flag.picture.media))
+            grunge(emblem.node.attrs.filterKeys { it == "startTime" || it == "endTime" })
+        }
         maps?.let { credit -> scene.imageLayer(credit.credit, timing.start, 1)?.let { scene = scene.add(it.copy(node = it.node.copy(attrs = it.node.attrs + times)).withLabel(names.credit), listOf(credit.credit)) } }
         if (look.titled) titles()
         return scene to camera.id
+    }
+
+    private fun grunge(span: Map<String, String>) {
+        val picture = look.grunge ?: return
+        val half = max(width, height) / 2f
+        val made = layer("shape", names.grunge, mapOf("fillType" to "media", "fillImage" to picture.uri, "mediaFillMode" to "fill", "s" to ".rect", "clippingMask" to "true") + span,
+            listOf(place(width / 2f, height / 2f))).withProp("size", "vec2", half, half).withBlend("overlay")
+        scene = scene.add(made, listOf(picture))
     }
 
     private fun camera(): Layer {

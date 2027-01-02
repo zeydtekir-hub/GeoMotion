@@ -181,7 +181,7 @@ struct LowerPanels: View {
         case .button:
             VStack(spacing: 0) {
                 if transitionHere && !state.settings.transitionInPreview { TransitionButton(state: state, fromEnd: true).tutorialSpot("transition").padding(.bottom, -15) }
-                AddButton(state: state).tutorialSpot("add")
+                AddButton(state: state).tutorialSpot("add").frame(maxWidth: .infinity, alignment: .leading)
             }
             .accessibilityElement(children: .contain)
         case .volume: PhoneFit { VolumePanel(state: state) }.frame(height: Self.height).background(Am.Panel).tutorialSpot("panel")
@@ -219,8 +219,7 @@ struct AddButton: View {
 
     var body: some View {
         Press(tr(R.add_layer), action: { animate { state.addOpen = true } }) {
-            HStack(spacing: 8) { Icon(ChromeIcons.shared.Plus, 22, Am.OnAccent); label(tr(R.add_layer), 15, Am.OnAccent, .bold).lineLimit(1) }
-                .padding(.leading, 16).padding(.trailing, 20).frame(height: 50).glass(Capsule(), tint: Am.Accent, interactive: true).padding(12)
+            Icon(ChromeIcons.shared.Plus, 26, Am.OnAccent).box(56).glass(Circle(), tint: Am.Accent, interactive: true).padding(12)
         }
         .tutorialGuard()
     }

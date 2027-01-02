@@ -31,7 +31,7 @@ import kotlin.math.PI
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class JourneyWish(val plan: JourneyPlan, val titled: Boolean, val today: Int, val maps: List<String>, val credit: String, val progress: (Double) -> Unit) {
+class JourneyWish(val plan: JourneyPlan, val titled: Boolean, val today: Int, val maps: List<String>, val credit: String, val grunge: Boolean, val progress: (Double) -> Unit) {
     internal suspend fun made(settings: AppSettings, store: ProjectStore, project: String, scene: Scene, atlas: WorldAtlas, look: WorldLook, keys: List<String>, at: Int, beats: List<Int>, language: String): Pair<Scene, Long>? {
         val context = Desk.context
         suspend fun kept(file: File): MediaDeclaration = try {
@@ -48,10 +48,14 @@ class JourneyWish(val plan: JourneyPlan, val titled: Boolean, val today: Int, va
         val flags = keys.associateWith { key -> if (key.isEmpty()) null else FlagHost.forJourney(settings, store, project, key) ?: error("flag $key") }
         val shown: List<JourneyFlag?> = plan.stations.indices.map { flags[keys.getOrElse(it) { "" }] }
         val pictures = if (maps.isEmpty()) null else JourneyMaps(maps.map { kept(File(it)) }, kept(File(credit)))
+        val texture = if (!grunge) null else File(context.cacheDir, "grunge-$project.jpg").let { file ->
+            withContext(Dispatchers.IO) { file.writeBytes(context.assets.open("geo/grunge.jpg").use { it.readBytes() }) }
+            kept(file)
+        }
         val names = JourneyNames(AppText.get(R.string.map_move_layer), AppText.get(R.string.journey_land), AppText.get(R.string.map_title), AppText.get(R.string.map_detail_layer), AppText.get(R.string.map_credit_layer),
-            AppText.get(R.string.journey_year), worldNames(language), { it.name(language) }, ::yearName)
+            AppText.get(R.string.journey_year), AppText.get(R.string.world_grunge), worldNames(language), { it.name(language) }, ::yearName)
         return withContext(Dispatchers.Default) {
-            JourneyMaker(scene, plan, JourneyTiming.of(plan.stations.size, scene.fps, at, beats), growths, shown, JourneyLook(look, atlas, pictures, titled, today), names).made()
+            JourneyMaker(scene, plan, JourneyTiming.of(plan.stations.size, scene.fps, at, beats), growths, shown, JourneyLook(look, atlas, pictures, titled, today, texture), names).made()
         }
     }
 

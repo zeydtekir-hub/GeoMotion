@@ -27,12 +27,23 @@ class LandJourneyTest {
     private fun land(year: Int, name: String): WorldCountry = atlas(year).countries.first { it.name("en") == name || it.code == name }
     private val turks get() = listOf(land(1400, "Ottoman Empire"), land(1600, "Ottoman Empire"), land(1914, "Ottoman Empire"), land(0, "TR"))
     private fun picture(name: String, width: Int = 400, height: Int = 300) = MediaDeclaration(XmlNode("media", mapOf("uri" to "file:/$name.png", "width" to "$width", "height" to "$height", "type" to "image/png")))
-    private val names = JourneyNames("Camera", "Territory", "Map", "Detail", "Credit", "Year", WorldNames("Ocean", "World") { "${it.name("en")} ${it.year}" }, { it.name("en") }, { if (it < 0) "${-it} BC" else "$it" })
+    private val names = JourneyNames("Camera", "Territory", "Map", "Detail", "Credit", "Year", "Grunge", WorldNames("Ocean", "World") { "${it.name("en")} ${it.year}" }, { it.name("en") }, { if (it < 0) "${-it} BC" else "$it" })
 
     private fun made(stations: List<WorldCountry>, satellite: Boolean = false, flags: List<JourneyFlag?> = stations.map { null }, titled: Boolean = true, start: Int = 0, scene: Scene = Scene.create("J", 1080, 1920, 60, 0)): Scene {
         val plan = JourneyPlan.of(stations, if (satellite) WorldProjection.Mercator else WorldProjection.Robinson, scene.width, scene.height, titled)!!
         val maps = if (satellite) JourneyMaps(plan.pictures.indices.map { picture("map$it", 2160, 3840) }, picture("credit", 1080, 1920)) else null
         return JourneyMaker(scene, plan, JourneyTiming.of(stations.size, scene.fps, start, emptyList()), List(stations.size - 1) { picture("growth$it") }, flags, JourneyLook(WorldLook.Violet, atlas(stations.last().year), maps, titled, 2027), names).made().first
+    }
+
+    @Test fun grungeLiesOnTheTerritory() {
+        val plan = JourneyPlan.of(turks, WorldProjection.Robinson, 1080, 1920, true)!!
+        val scene = Scene.create("J", 1080, 1920, 60, 0)
+        val made = JourneyMaker(scene, plan, JourneyTiming.of(turks.size, scene.fps, 0, emptyList()), List(turks.size - 1) { picture("growth$it") }, turks.map { null },
+            JourneyLook(WorldLook.Violet, atlas(0), null, false, 2027, picture("grunge", 800, 800)), names).made().first
+        val grunge = made.layers.single { it.node["label"] == "Grunge" }
+        assertEquals("overlay", grunge.node["blending"])
+        assertEquals("true", grunge.node["clippingMask"])
+        assertEquals("Territory", made.layers[made.layers.indexOf(grunge) - 1].node["label"])
     }
 
     @Test fun everyStationFitsItsView() {
