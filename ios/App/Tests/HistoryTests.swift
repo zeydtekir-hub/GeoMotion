@@ -130,3 +130,13 @@ final class HistoryTests: XCTestCase {
         WorldDoor.shared.closing += 1
     }
 }
+
+extension HistoryTests {
+    func testTheHistoryOfACountryEndsToday() async throws {
+        let atlas = try await WorldHost.shared.atlas(year: 0)
+        let turkey = try XCTUnwrap(atlas.countries.first { $0.code == "TR" })
+        let steps = try await WorldHost.shared.history(today: turkey) { _ in }
+        XCTAssertTrue(steps.contains { $0.country.name(language: "en") == "Ottoman Empire" })
+        XCTAssertEqual(try XCTUnwrap(steps.last).country.year, 0)
+    }
+}

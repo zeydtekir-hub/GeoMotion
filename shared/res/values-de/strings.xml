@@ -3992,6 +3992,10 @@
     <string name="world_satellite">Satellitenkarte</string>
     <string name="world_heading">Titel und Jahr</string>
     <string name="world_grunge">Grunge</string>
+    <string name="world_history">Geschichte eines Landes</string>
+    <string name="world_history_search">Heutiges Land suchen</string>
+    <string name="world_history_use">%d Jahre verwenden</string>
+    <string name="world_history_reading">Lese die Geschichte … %d %%</string>
     <string name="world_grow_hint">Nacheinander: Gemeinsames Land bleibt liegen, neues wächst aus der Grenze, die Kamera fährt mit. Mit Musik wechselt es auf dem Beat.</string>
     <string name="journey_land">Gebiet</string>
     <string name="journey_year">Jahr</string>

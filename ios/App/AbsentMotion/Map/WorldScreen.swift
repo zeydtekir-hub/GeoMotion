@@ -138,6 +138,7 @@ struct WorldChooser<Extra: View, Below: View>: View {
     @AppStorage("world.titled") private var titled = true
     @AppStorage("world.grunge") private var grunge = false
     @State private var connecting = false
+    @State private var tellingHistory = false
     @State private var progress: Double?
     @State private var work: Task<Void, Never>?
     @State private var fault: Int32?
@@ -161,6 +162,9 @@ struct WorldChooser<Extra: View, Below: View>: View {
                     Press(tr(R.world_whole), enabled: part != .whole, scale: 0.96, action: { part = .whole }) {
                         label(tr(R.world_whole), 13, Am.OnDark, .bold).lineLimit(1).padding(.horizontal, 12).frame(height: 38).background(Am.Field, in: Capsule())
                     }
+                }
+                Press(tr(R.world_history), enabled: !busy, scale: 0.97, action: { Focus.drop(); tellingHistory = true }) {
+                    label(tr(R.world_history), 13, Am.OnDark, .bold).lineLimit(1).frame(maxWidth: .infinity, minHeight: 36).background(Am.Field, in: Capsule())
                 }
                 ZStack(alignment: .top) {
                     map.aspectRatio(ratio, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)).frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -191,6 +195,7 @@ struct WorldChooser<Extra: View, Below: View>: View {
                 DialogPill(tr(R.flag_none), primary: false, editor: true) { choose(flag: "", for: country) }.frame(maxWidth: .infinity)
             }
         }
+        .layer(tellingHistory) { LandHistorySheet(close: { tellingHistory = false }, use: tell) }
         .layer(connecting) { WorldKeyLayer(close: { connecting = false }, connected: { connecting = false; satellite = true }) }
         .task { await loadYears() }
         .task(id: wanted) { await load() }
@@ -300,6 +305,17 @@ struct WorldChooser<Extra: View, Below: View>: View {
             }
         }
         .background(Am.Panel, in: RoundedRectangle(cornerRadius: 10, style: .continuous)).padding(6)
+    }
+
+    private func tell(_ stations: [WorldCountry]) {
+        tellingHistory = false
+        let wanted = wanted
+        Task {
+            traces = await Task.detached { Dictionary(stations.map { ($0.key, WorldShapes.trace($0, projection: wanted.projection)) }, uniquingKeysWith: { a, _ in a }) }.value
+            picked = stations
+            telling = .grow
+            fault = nil
+        }
     }
 
     private func toggle(_ country: WorldCountry) {

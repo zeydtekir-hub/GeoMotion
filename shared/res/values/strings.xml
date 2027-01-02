@@ -4028,6 +4028,10 @@
     <string name="world_satellite">Satellite map</string>
     <string name="world_heading">Title and year</string>
     <string name="world_grunge">Grunge</string>
+    <string name="world_history">History of a country</string>
+    <string name="world_history_search">Search a present-day country</string>
+    <string name="world_history_use">Use %d years</string>
+    <string name="world_history_reading">Reading history… %d%%</string>
     <string name="world_grow_hint">One after another: shared land stays put, new land grows out of the border, and the camera follows. With music, it changes on the beat.</string>
     <string name="journey_land">Territory</string>
     <string name="journey_year">Year</string>

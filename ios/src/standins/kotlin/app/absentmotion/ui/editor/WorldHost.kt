@@ -19,6 +19,8 @@ import app.absentmotion.ios.IosAppState
 import app.absentmotion.ios.fromSwift
 import app.absentmotion.library.AppSettings
 import app.absentmotion.library.ProjectStore
+import app.absentmotion.model.HistoryStep
+import app.absentmotion.model.LandHistory
 import app.absentmotion.model.Scene
 import app.absentmotion.model.WorldAtlas
 import app.absentmotion.model.WorldCountry
@@ -70,6 +72,17 @@ object WorldHost {
     suspend fun atlas(year: Int): WorldAtlas = fromSwift(Dispatchers.IO) {
         val file = if (year == 0) "countries" else "history/$year"
         WorldAtlas.read(read("$file.tsv").decodeToString(), read("$file.bin"), year)
+    }
+
+    @Throws(Exception::class)
+    suspend fun history(today: WorldCountry, progress: (Double) -> Unit): List<HistoryStep> = fromSwift(Dispatchers.Default) {
+        val history = LandHistory(today)
+        val all = years().sorted()
+        all.forEachIndexed { i, year ->
+            history.add(atlas(year))
+            progress((i + 1.0) / all.size)
+        }
+        history.steps + HistoryStep(today, true)
     }
 
     private fun read(file: String) = Desk.context.assets.open("geo/$file").use { it.readBytes() }
